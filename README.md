@@ -23,10 +23,6 @@ own, and shows the step after it: what it needs, how many you have and where to 
 
 **Author:** Valdimar @ Phoenix  **Version:** 6.1 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
 
-> Status: untested in game. The drawing code was checked against nui's command format and run
-> headless, but nothing here has been on a live client yet. If a window looks wrong, `//pf ui`
-> says what nui is doing; `//pf ui text` switches to plain text boxes.
-
 ## Install
 
 1. **Download:** on the GitHub page, **Code > Download ZIP**, then unzip it.
