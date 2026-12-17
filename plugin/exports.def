@@ -1,0 +1,3 @@
+LIBRARY "_premaforge.dll"
+EXPORTS
+    luaopen__premaforge
