@@ -21,7 +21,7 @@ own, and shows the step after it: what it needs, how many you have and where to 
 - **Step cards** for every non-Empyrean step: the big pile (Alexandrite, Beitetsu, Byne Bills,
   Pluton...) as a big count with a gauge, then a NEEDS box with each item, key item and note.
 
-**Author:** Valdimar @ Phoenix  **Version:** 6.2 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
+**Author:** Valdimar @ Phoenix  **Version:** 6.3 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
 
 ## Install
 
@@ -71,7 +71,9 @@ On Linux or WSL: `sudo apt install g++-mingw-w64-i686`, then `sh plugin/build.sh
   mouse (**-** / **+**, Menu, Atma...) lights up with a bright border and white text.
 - **Size:** by default the windows are drawn at the game's UI scale, so on a 4K screen with a
   1920-wide UI they're twice as big, just like the game's own windows. `//pf scale` changes it; the
-  size is saved per character, like the window spots, and comes back at the next login.
+  size is saved per character, like the window spots, and comes back at the next login. Windows
+  stay where they are on screen when the size changes, and a window whose saved spot is off the
+  screen (a different screen size or scale) is brought back to the edge.
 - Every window hides while you zone (from leaving until 3 seconds after the new zone loads; leaving
   is caught from the game's zone-out request, the server's zone-out, or your character vanishing
   from the game while the next zone loads) and

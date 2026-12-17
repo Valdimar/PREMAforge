@@ -30,7 +30,7 @@ and the commands are split into three parts.
 -- Addon details Windower shows in //lua list, and the chat commands it answers to
 _addon.name     = 'PREMAforge'
 _addon.author   = 'Valdimar @ Phoenix'
-_addon.version  = '6.2'
+_addon.version  = '6.3'
 _addon.commands = {'pf', 'premaforge', 'prema'}
 
 -- Windower libraries: logger (chat helpers), config (XML settings files) and resources
@@ -1194,6 +1194,11 @@ local function place_main()
     main_win:move(main_win.pos.x, main_win.pos.y)
 end
 place_main()
+-- (6.3) every saved window spot, for //pf scale to convert when the size changes
+function ui.spots()
+    return {settings.window.pos, settings.window.min_pos, settings.lights.pos, settings.atma.pos,
+            settings.procs.pos, settings.roe.pos, settings.picker_pos}
+end
 
 -------------------------------------------------------------------------------
 -- Alerts: a sound (sounds/*.wav) and a big line of text at the top of the
@@ -5713,7 +5718,7 @@ cmd_parts[3] = function(cmd, args, rest)
         local v = lc(args[1])
         if v == 'ui' or v == 'one' or (tonumber(v) and tonumber(v) >= 0.5 and tonumber(v) <= 4) then
             settings.window_scale = tonumber(v) and ('%gx'):format(tonumber(v)) or v
-            ui.set_scale(settings.window_scale)
+            ui.set_scale(settings.window_scale, true)   -- (6.3) windows stay where they are
             say(('window scale %s (x%.2f)'):format(settings.window_scale, ui.f))
         else
             say(('scale ui | one | <0.5-4>  (now: %s = x%.2f; ui = the size of the game\'s own windows)'):format(tostring(settings.window_scale), ui.f))

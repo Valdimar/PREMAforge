@@ -131,11 +131,29 @@ local function apply_scale()
     nui.screen(w, h, true, f)
 end
 
--- //pf scale: 'ui', 'one' or a number
-function ui.set_scale(v)
+-- //pf scale: 'ui', 'one' or a number. Window spots are kept in our units (screen px / f), so a new
+-- f would move every window (x2 sends a window near the right edge off the screen). With keep_spot
+-- (6.3; the command) every saved spot ui.spots() lists is converted so each window stays where it
+-- is on the screen, only bigger or smaller.
+function ui.set_scale(v, keep_spot)
+    local old = ui.f
     ui.scale = v
     apply_scale()
-    for _, w in ipairs(ui.windows or {}) do w:send() end
+    local k = old / ui.f
+    if keep_spot and k ~= 1 and ui.spots then
+        local seen = {}
+        for _, p in ipairs(ui.spots()) do
+            local x, y = tonumber(p.x), tonumber(p.y)
+            if not seen[p] and x and y and not (x == -1 and y == -1) then
+                p.x, p.y = floor(x * k + 0.5), floor(y * k + 0.5)
+            end
+            seen[p] = true
+        end
+    end
+    for _, w in ipairs(ui.windows or {}) do
+        if w.pos and not w.center then w:move(w.pos.x, w.pos.y) end
+        w:send()
+    end
 end
 
 local function set_mode(m, why)
@@ -577,6 +595,21 @@ function Win:xy()
     return self.pos.x, self.pos.y
 end
 
+-- (6.3) Keep a window on the screen: at least 60 x 24 of it showing, so it can be grabbed. A spot
+-- saved at another scale or screen size could be past the edge, and the window would just be gone.
+function Win:keep_on_screen()
+    if self.center or not self.pos or ui.mode ~= 'nui' then return end
+    local x, y = tonumber(self.pos.x), tonumber(self.pos.y)
+    if not x or not y or (x == -1 and y == -1) then return end
+    local sw, sh = ui.screen()
+    local nx = max(0, min(x, sw - min(self.w or 60, 60)))
+    local ny = max(0, min(y, sh - 24))
+    if nx ~= x or ny ~= y then
+        self.pos.x, self.pos.y = nx, ny
+        if self.on_move then pcall(self.on_move, nx, ny) end
+    end
+end
+
 -- Send the layer (nui) or the text box (fallback)
 function Win:send()
     if self.mode_drawn and self.mode_drawn ~= ui.mode then self:clear() end
@@ -587,6 +620,7 @@ function Win:send()
             if self.sent then nui.layer(self.id); self.sent = nil end
             return
         end
+        self:keep_on_screen()
         local parts = {}
         if not self.frameless then
             parts[1] = concat({'W', '0', '0', px(self.w), px(self.h), clean(self.title), self.focus and '1' or '0'}, '\t')
