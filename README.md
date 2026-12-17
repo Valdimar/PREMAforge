@@ -1,8 +1,7 @@
 # PREMAforge
 
 A tracker for building FFXI's ultimate weapons, drawn with
-[nui](https://github.com/jintawk/nui) so every window is built from the game's own art. It
-grew out of EmpyForge (EmpyBuilder redrawn with nui) and now covers all six families, the whole of PREMA plus Ergon:
+[nui](https://github.com/jintawk/nui) so every window is built from the game's own art.
 
 | Family | Weapons | What it tracks |
 | --- | --- | --- |
@@ -22,7 +21,7 @@ own, and shows the step after it: what it needs, how many you have and where to 
 - **Step cards** for every non-Empyrean step: the big pile (Alexandrite, Beitetsu, Byne Bills,
   Pluton...) as a big count with a gauge, then a NEEDS box with each item, key item and note.
 
-**Author:** Valdimar @ Phoenix  **Version:** 6.0 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
+**Author:** Valdimar @ Phoenix  **Version:** 6.1 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
 
 > Status: untested in game. The drawing code was checked against nui's command format and run
 > headless, but nothing here has been on a live client yet. If a window looks wrong, `//pf ui`
@@ -354,145 +353,6 @@ reports in by itself: Nexus decides which window is drawn on top where two overl
 its frame title isn't covered), and its panel can show, hide, lock and unlock PREMAforge (`//pf show` / `hide` / `lock` / `unlock`). Every
 PREMAforge window counts (main, Lights, Atma, Procs, RoE Quests 4), and they move up or down together.
 Nothing is sent anywhere while Nexus isn't loaded. See Nexus's README.
-
-## Version
-
-**6.0.** Each update goes up by 0.1, and `//lua list` shows the same number in game. The DLL
-keeps its own number (`plugin/PremaForgeModule.cpp`), so it only changes when `plugin/` does.
-
-- **6.0:** the DLL ships ready-built in `libs/`, so installing is download, rename the folder, load.
-  Building it yourself is now an optional section.
-- **5.9:** first release on GitHub. The README has step-by-step install instructions: download,
-  rename the folder, install MSYS2's 32-bit compiler, double-click `plugin/build.bat`, load.
-- **5.8:** no chat line for each currency gain (`Gallimaufry 2,168,133 / 2,500,000` after every Sortie
-  log line); the card still updates, and when the step has everything it needs it still alerts
-  once. Item counts still announce as before.
-- **5.7:** currency totals update live from the log: Sortie's *Valdimar received 100 gallimaufry for a
-  total of 2167833.* sets Gallimaufry to the total right away (your own lines only; the same works for
-  any Currencies 2 currency the game words that way).
-- **5.6:** the window size from `//pf scale` is applied when you log in, not only when the addon
-  loads, so each character gets its own saved size even when PREMAforge loads before login. Logging
-  in also moves the Lights, Atma and Procs windows to their saved spots again (it had stopped with an
-  error).
-- **5.5:** `//pf scale 1` (or any number) no longer gives "Mismatched setting types for key 'scale'".
-  The size is saved as text now (`window_scale`, e.g. `1.5x`); an old saved number is moved over
-  on load.
-- **5.4:** a button under the mouse lights up (bright border, lighter fill, white text), like Nexus's
-  panel: the **-** / **+** minimize button and every other header button (Menu, ROE, Atma...). The old
-  faint tint was hidden under the button's own fill.
-- **5.3:** `//pf lock` / `//pf unlock` stop the windows being dragged, or allow it again (saved per
-  character); Nexus's panel has Lock / Unlock for PREMAforge.
-- **5.2:** works with Nexus (`nexus_client.lua`, new file): it knows where PREMAforge's windows are and
-  draws them above or below the other nui windows; its panel can show and hide the window. (The same hooks
-  as an earlier "5.1" made in parallel, now on top of this 5.1.)
-- **5.1:** Peculiar Foes reset with the monthly version update, not on the 1st: once a foe's
-  objective number has been learned (the first time you complete it), the game's own Records of
-  Eminence data ticks and unticks it, so the update clears it by itself.
-- **5.0:** the RoE Quests 4 window closes itself once all 15 Peculiar Foes are done (`//pf roe4` opens it again).
-- **4.9:** the RoE Quests 4 window drops its footer text (set the objective, Elijah, TVR missions).
-- **4.8:** `//pf roe4 done 6` works the same as `//pf roe4 done VI` (and `undo`).
-- **4.7:** Peculiar Foes completions are read even though the game colours the foe's name in the
-  log line (4.6 missed them); the Magian trial lines get the same clean-up. With a Prime weapon on
-  your list, the tracker's header has an **ROE** button that opens the RoE Quests 4 window.
-- **4.6:** the RoE Quests 4 window ticks off each Peculiar Foe when the game says the objective is
-  complete (`[x] ... done Dec 06`, with `3/15 done` in the header) and chat names the next one.
-  Routes are now BG Wiki's, with the fallbacks (no Unity warp, no Ingress #9...), and the unlock
-  missions are BG Wiki's (4-4, 5-5, 6-3 ...). `//pf roe4 done|undo <I-XV>` and `//pf roe4 reset`.
-- **4.5:** `//pf roe4` opens a **RoE Quests 4** window: the 15 Peculiar Foes, five to a page, with
-  where each one's footprints are and the quickest way there.
-- **4.4:** weapons that share an NM each need their own pile: Redemption and Rhongomiant on Chloris
-  count toward 100 buds, with "enough to trade one weapon now" at 50. Relic and Mythic trials show
-  **TRIAL COMPLETE** from the "You have completed Trial N." line, and their progress from "Trial 4402:
-  2 objectives remain." (`1 / 3` on the card). The ABYSSITES section shows what your target drops,
-  even with the Atma list folded. RED PROC says when you don't have the Abyssite of Discernment. Serif
-  weapon names leave room for the step after them.
-- **4.3:** minimizing the Atma window's ATMA heading folds just the Atma list; the ABYSSITES section
-  stays open below it (it has its own heading to fold).
-- **4.2:** the Atma window also lists the zone's monster-drop Abyssites (ABYSSITES, with what each
-  does and which monsters drop it), and targeting a monster that drops one you're missing alerts you.
-- **4.1:** after the Delivery Crate takes your items, the card says **TRIAL COMPLETE: trade Oathkeeper
-  to the Magian Moogle** (from the game's "You have completed Trial 1401." line and the weapon you
-  traded to the crate) instead of going back to farming at 1 / 50. It moves on to the next NM once the
-  upgraded weapon is in your bags. Each Empyrean's Lv75 weapon (Oathkeeper, Kartika, Ultimatum...) is
-  now recognised as the start of its Lv80 step.
-- **4.0:** an Empyrean NM step with every item in hand stops sending you to farm. The card shows
-  READY TO TRADE: trade the weapon and the items to the Delivery Crate in Ru'Lude Gardens (H-5), then
-  the weapon to the Magian Moogle. It shows the trial number read from your weapon (e.g. Trial 1401),
-  and says first if any items or the weapon need moving to your inventory.
-- **3.9:** a Relic weapon traded to Switchstix waits on its next step (ready in ..., then READY: collect
-  it) instead of looking like it's back at the start.
-- **3.8:** each Relic Dynamis step lists the weapon you trade in with the rest (Relic Lance for Stage 1,
-  Hotspur Lance for Stage 2 ...).
-- **3.7:** every section can be minimized: step-card NOTES, the Lights list and gold-chest list, the
-  Atma list (owned ones closed at first) and the Procs window's other elements. The "//pf ... to
-  hide" lines are gone.
-- **3.6:** the Aeonic card's notes are just the Attestation and Fragment.
-- **3.5:** Aeonic: Geas Fete kills read from Temprix's menu, per zone and tier, with the NMs left.
-- **3.4:** debug logs go in their own folder, `data/debug/`.
-- **3.3:** the Lights window shows each light's cap and what it does (Amber, not Golden, is gold
-  chests), with a HOW TO RAISE THEM section.
-- **3.2:** one debug mode: `//pf debug on` records chat lines (with their mode), NPC menus, your menu
-  choices, trades, items and key items, kills and counts to `data/debug/debug_<date>_<time>.log`.
-- **3.1:** Mythic steps that need Zeni NMs show the ZNM farming path (Sanraku, tier chains, key items,
-  Zeni from Soul Plates). Picker family buttons no longer show counts.
-- **3.0:** the picker's columns line up: each is as wide as its widest entry on that tab, and Have is
-  right-aligned (blank for steps with nothing to count, like Magian trials).
-- **2.9:** clicking a key item switches NEXT to it (`NEXT: <key item>`); the separate steps list is gone.
-- **2.8:** RED PROC shows the weapon skills for your target's weakness again when the chat log names it.
-- **2.7:** the kill estimate line is gone; RED PROC just lists the red-proc weapon skills for the weapon
-  you have equipped.
-- **2.6:** ready steps first with a green READY tag; colour shows status only. Each character's window
-  spots apply when you log in on it. Currency readings say how long ago in hours/days. Prime
-  cards say where the ores drop. Unused code removed; minimized cards work out NM routes less
-  often.
-- **2.5:** RED PROC no longer says "target a RED!!! NM to see its weakness" (the Abyssite of
-  Discernment shows procs).
-- **2.4:** the header reads `Time: 45m` and `Loc: #1* 51y`.
-- **2.3:** an open Empyrean card puts the kill estimate and KEY ITEMS behind **More info** (shown only
-  in Abyssea).
-- **2.2:** finished weapons are left out of the Tracking list and its count.
-- **2.1:** the minimized bar is sized to its "PREMA Forge" title, so the title stays inside the frame
-  (every window is now at least as wide as its title).
-- **2.0:** minimized, the window is a small "PREMA Forge" bar with only **+**, with its own saved spot
-  (the window opens back where it was).
-- **1.9:** at-a-glance cards: weapon name first, two fixed lines when minimized (bar + short count,
-  then what to do next), one card open at a time, row clicks instead of +/- buttons, no header
-  count or footer.
-- **1.8:** zoning is caught three ways (the game's zone-out request 0x00D, the server's 0x00B, and
-  your character missing while the next zone loads), so the windows hide reliably.
-- **1.7:** every window hides while zoning, as well as during cutscenes.
-- **1.6:** a **Tracking** page on the menu picks which of your weapons the progress window shows.
-  Finished weapons are no longer listed at the top of the progress window.
-- **1.5:** the RED PROC section only shows in Abyssea zones too (or with `//pf empy on`).
-- **1.4:** slim mode: a minimized card shows one line of what to do next; `//pf slim` minimizes every
-  card. The wide layout is gone (cards only).
-- **1.3:** each card has a summary line (weapon - step - what it takes) that stays when it's
-  minimized. The picker / menu window can be dragged, and remembers where.
-- **1.2:** every section of the tracker can be minimized with its own **-**. Atma, Procs and Lights
-  buttons only in Abyssea zones (`//pf empy on` to show them everywhere). Finished weapons aren't
-  added as in progress; a **Completed** button on the menu lists them.
-- **1.1:** a **Menu** button in the tracker's header (and `//pf menu`) opens the weapon-type menu to
-  switch weapons; a weapon's progress stays saved while it's unticked.
-- **1.0:** every weapon type's page in the picker has a **< Main Menu** button (top right and
-  beside Save) back to the weapon types.
-- **0.9:** the window shows everywhere by default, not just in Abyssea; **-** in its corner minimizes
-  it. Settings from earlier versions are switched to `where always` once.
-- **0.8:** renamed PREMAforge (folder `addons/PREMAforge`, `//lua load PREMAforge`); copies your data
-  from the old `PREMA-Forge` folder the first time. Commands and the DLL are unchanged.
-- **0.7:** Currencies 2 is no longer asked for at login, on zoning or every 10 minutes: a **Check
-  Currencies** button on each currency step (and `//pf currency`) asks, once per 5 minutes.
-- **0.6:** Prime weapons (15). Currencies 2 is read (packet 0x118, requested with 0x115): Gallimaufry for
-  Prime, Escha Beads for Aeonic, stored stones and Mweya Plasm for Ergon. New `//pf currency`.
-- **0.5:** first setup searches your bags and adds any weapons it finds as in progress; the setup
-  window starts on a family menu (Relic, Empyrean, Aeonic, Mythic, Ergon). New `//pf scan`.
-- **0.4:** Aegis's trials filled in (4401 Gu'Dha Effigy, 4402 Overlord's Tombstone, 4403
-  Goublefaupe, 4448 Animated Shield) with where each NM is and how it pops; Gjallarhorn's 3591
-  confirmed as 5 Umbral Marrow.
-- **0.3:** renamed PREMA-Forge (commands `//pf`, DLL `_premaforge.dll`). Relic, Mythic, Ergon and
-  Aeonic weapons: forms, steps and step cards; family tabs in the picker; `//pf weapons <family|all>`.
-- **0.2 (EmpyForge):** tighter margins and spacing; long text pushes its row (or widens the window)
-  instead of overlapping. New `//pf spacing`.
-- **0.1 (EmpyForge):** first version.
 
 # Empyrean weapons in detail
 
