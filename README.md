@@ -21,7 +21,7 @@ own, and shows the step after it: what it needs, how many you have and where to 
 - **Step cards** for every non-Empyrean step: the big pile (Alexandrite, Beitetsu, Byne Bills,
   Pluton...) as a big count with a gauge, then a NEEDS box with each item, key item and note.
 
-**Author:** Valdimar @ Phoenix  **Version:** 6.1 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
+**Author:** Valdimar @ Phoenix  **Version:** 6.2 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
 
 ## Install
 

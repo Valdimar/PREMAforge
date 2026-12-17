@@ -30,7 +30,7 @@ and the commands are split into three parts.
 -- Addon details Windower shows in //lua list, and the chat commands it answers to
 _addon.name     = 'PREMAforge'
 _addon.author   = 'Valdimar @ Phoenix'
-_addon.version  = '6.1'
+_addon.version  = '6.2'
 _addon.commands = {'pf', 'premaforge', 'prema'}
 
 -- Windower libraries: logger (chat helpers), config (XML settings files) and resources
@@ -82,6 +82,7 @@ local defaults = {
     tall_width   = 360,     -- the tall layout's content width in pixels
     window_scale = 'ui',    -- window size: ui (like the game's windows) | one (1:1 pixels) | '1.5x'
                             -- (always text: a number here would clash with the text default; 5.5)
+    scale_moved  = false,   -- (6.2) the old 'scale' has been moved over (once, per character)
     line_h       = 17,      -- pixels per line of text (the game font's cell is 16; 16-24)
     text_only    = false,   -- plain text boxes instead of nui (//pf ui text)
     hide_in_cutscene = true,
@@ -140,11 +141,16 @@ local settings = config.load(defaults)
 -- 5.5: the size used to be 'scale', which held 'ui' or a number; Windower warns when a saved value's
 -- type differs from its default. Move it to window_scale, always as text ('1.5x').
 -- Also run at login, since that's when a character's own saved values are read (5.6).
+-- (6.2) Windower never deletes keys from settings.xml, and the file made before 5.5 has
+-- <scale>ui</scale> in its global section, so the old key comes back on every load. Move it once
+-- (scale_moved), only a real number, and never over a size already chosen; otherwise ignore it.
 function ui.migrate_scale(s)
-    if s.scale == nil then return end
     local old = s.scale
-    s.window_scale = tonumber(old) and ('%gx'):format(tonumber(old)) or tostring(old)
     s.scale = nil
+    if old == nil or s.scale_moved then return end
+    local n = tonumber(old)
+    if n and s.window_scale == 'ui' then s.window_scale = ('%gx'):format(n) end
+    s.scale_moved = true
     config.save(s)
 end
 ui.migrate_scale(settings)
