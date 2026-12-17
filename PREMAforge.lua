@@ -20,7 +20,7 @@ Files:
                         item list)
   ui.lua                drawing (nui), windows, clicks, hover and dragging; text boxes when
                         the DLL is missing or can't hook the game
-  libs/_premaforge.dll  nui, built from plugin/ (see plugin/build.sh)
+  libs/_premaforge.dll  nui, built from plugin/ (ships ready-built; plugin/build.bat to build your own)
 
 Lua lets the main chunk have only 200 locals and a function only 60 outside
 locals, so some sections sit inside do ... end blocks or their own function,
@@ -30,7 +30,7 @@ and the commands are split into three parts.
 -- Addon details Windower shows in //lua list, and the chat commands it answers to
 _addon.name     = 'PREMAforge'
 _addon.author   = 'Valdimar @ Phoenix'
-_addon.version  = '5.9'
+_addon.version  = '6.0'
 _addon.commands = {'pf', 'premaforge', 'prema'}
 
 -- Windower libraries: logger (chat helpers), config (XML settings files) and resources

@@ -202,7 +202,7 @@ function ui.init(opts)
     package.cpath = path .. 'libs/?.dll;' .. package.cpath
     local ok, mod = pcall(require, '_premaforge')
     if not ok or type(mod) ~= 'table' then
-        say('libs/_premaforge.dll is missing or won\'t load, so the windows are plain text. See the README to build it.')
+        say('libs/_premaforge.dll is missing or won\'t load, so the windows are plain text. Download it again from the PREMAforge GitHub page (it\'s in libs/), or see the README.')
         set_mode('fallback', 'no DLL: ' .. tostring(mod))
         return
     end

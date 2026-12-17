@@ -22,7 +22,7 @@ own, and shows the step after it: what it needs, how many you have and where to 
 - **Step cards** for every non-Empyrean step: the big pile (Alexandrite, Beitetsu, Byne Bills,
   Pluton...) as a big count with a gauge, then a NEEDS box with each item, key item and note.
 
-**Author:** Valdimar @ Phoenix  **Version:** 5.9 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
+**Author:** Valdimar @ Phoenix  **Version:** 6.0 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
 
 > Status: untested in game. The drawing code was checked against nui's command format and run
 > headless, but nothing here has been on a live client yet. If a window looks wrong, `//pf ui`
@@ -30,67 +30,42 @@ own, and shows the step after it: what it needs, how many you have and where to 
 
 ## Install
 
-PREMAforge draws its windows through its own DLL, `libs/_premaforge.dll`. It isn't included
-here, so you build it once with `plugin/build.bat` (a few minutes, mostly installing the
-compiler). Without it the addon still works, with plain text boxes instead of game windows.
-
-### 1. Get the addon
-
-- Download it from GitHub: **Code > Download ZIP** on the repo page, then unzip it.
-- The folder inside the zip is called `PREMAforge-main`. **Rename it to `PREMAforge`**: Windower
-  loads an addon by its folder name, so `//lua load PREMAforge` won't find it otherwise.
-- Put it in `Windower4/addons/`, so the addon file is at
-  `Windower4/addons/PREMAforge/PREMAforge.lua`.
+1. **Download:** on the GitHub page, **Code > Download ZIP**, then unzip it.
+2. **Rename the folder** inside the zip from `PREMAforge-main` to **`PREMAforge`**: Windower loads an
+   addon by its folder name.
+3. **Put it in** `Windower4/addons/`, so the addon file is at
+   `Windower4/addons/PREMAforge/PREMAforge.lua`.
+4. **Load it** in game: `//lua load PREMAforge`. To load it every time, add `lua load PREMAforge`
+   to `Windower4/scripts/init.txt`. The weapon picker opens the first time each character loads it.
 
 (With git: `git clone https://github.com/Valdimar/PREMAforge` inside `Windower4/addons/`.)
 
-### 2. Install the compiler (once)
+The drawing library, `libs/_premaforge.dll`, comes ready-built: nothing to compile. If it's
+missing or blocked, the addon still works, with plain text boxes instead of game windows, and
+chat says so.
 
-The DLL is built with MinGW-w64 for **32-bit** Windows (the game is 32-bit), from MSYS2:
-
-1. Download and run the installer from [msys2.org](https://www.msys2.org/). Keep the default
-   folder, `C:\msys64`: `build.bat` looks for the compiler there.
-2. From the Start menu open **MSYS2 MINGW32** (not UCRT64 or MSYS).
-3. Type `pacman -S mingw-w64-i686-gcc`, press Enter, and answer `Y`. Close the window when it's
-   done.
-
-### 3. Build the DLL with build.bat
-
-1. If the game is running with PREMAforge loaded, unload it first: `//lua unload PREMAforge`. The
-   game locks a loaded DLL, so the build can't replace it.
-2. Open `Windower4/addons/PREMAforge/plugin/` and **double-click `build.bat`**.
-3. A black window opens and compiles for a minute or so. It ends with
-   `built libs\_premaforge.dll`, and the file is now in `PREMAforge/libs/` (about 1.4 MB).
-
-If the window closes too fast to read, open a Command Prompt in the `plugin` folder (type `cmd`
-in Explorer's address bar there and press Enter) and run `build.bat` from it, so the window
-stays open. `Build failed. Is MSYS2's 32-bit g++ installed?` means step 2 didn't finish, or
-MSYS2 isn't in `C:\msys64`; in that case add its `mingw32\bin` folder to your PATH, or use the
-MSYS2 MINGW32 window: `sh /c/path/to/Windower4/addons/PREMAforge/plugin/build.sh`.
-
-### 4. Load it
-
-In game: `//lua load PREMAforge` (add `lua load PREMAforge` to `Windower4/scripts/init.txt` to
-load it every time). The weapon picker opens the first time each character loads it.
-
-You only build the DLL again when `plugin/` changes; a Lua-only update just replaces the `.lua`
-files (keep your `libs/` and `data/` folders).
+**Updating:** unload the addon (`//lua unload PREMAforge`), copy the new files over the old ones
+(keep your `data/` folder: it holds your settings and each character's progress), and load it
+again. The game locks a loaded DLL, so unload first or the copy fails on `libs/_premaforge.dll`.
 
 **Moving from EmpyForge / EmpyBuilder:** PREMAforge has its own `data/` folder. The first time it
 loads it copies the saved ??? marks and other characters' counts, and the first time each
 character logs in that character's weapons, stages and kill log, from `addons/PREMA-Forge/data/`
 (the name before 0.8), else `addons/EmpyForge/data/`, else `addons/EmpyBuilder/data/`. Those files
-aren't changed. Load only one of these addons at a time. EmpyForge's `_premaforge.dll` won't work
-here: build this one.
+aren't changed. Load only one of these addons at a time.
 
-## Building the DLL by hand
+## Building the DLL yourself (optional)
 
-The source is in `plugin/`: `PremaForgeModule.cpp` plus `plugin/nui/`, an unchanged copy of
-[nui](https://github.com/jintawk/nui) 1.2.10, compiled into this addon's own DLL: no installer,
-nothing shared with other addons.
+Not needed to use the addon. The DLL is built from `plugin/`: `PremaForgeModule.cpp` plus
+`plugin/nui/`, an unchanged copy of [nui](https://github.com/jintawk/nui) 1.2.10, compiled into
+this addon's own DLL (no installer, nothing shared with other addons). To build it yourself:
 
-- **Windows, MSYS2 MINGW32 window:** `sh /c/path/to/Windower4/addons/PREMAforge/plugin/build.sh`
-- **Linux or WSL:** `sudo apt install g++-mingw-w64-i686`, then `sh plugin/build.sh`.
+1. Install MSYS2 from [msys2.org](https://www.msys2.org/) in its default folder, `C:\msys64`.
+2. Open **MSYS2 MINGW32** from the Start menu and run `pacman -S mingw-w64-i686-gcc` (once).
+3. Unload the addon (`//lua unload PREMAforge`), then double-click `plugin/build.bat`. It ends
+   with `built libs\_premaforge.dll` (about 700 KB).
+
+On Linux or WSL: `sudo apt install g++-mingw-w64-i686`, then `sh plugin/build.sh`.
 
 ## How it draws
 
@@ -382,10 +357,11 @@ Nothing is sent anywhere while Nexus isn't loaded. See Nexus's README.
 
 ## Version
 
-**5.9.** Each update goes up by 0.1, and `//lua list` shows the same number in game. The DLL
-keeps its own number (`plugin/PremaForgeModule.cpp`), so it only needs rebuilding when `plugin/`
-changes.
+**6.0.** Each update goes up by 0.1, and `//lua list` shows the same number in game. The DLL
+keeps its own number (`plugin/PremaForgeModule.cpp`), so it only changes when `plugin/` does.
 
+- **6.0:** the DLL ships ready-built in `libs/`, so installing is download, rename the folder, load.
+  Building it yourself is now an optional section.
 - **5.9:** first release on GitHub. The README has step-by-step install instructions: download,
   rename the folder, install MSYS2's 32-bit compiler, double-click `plugin/build.bat`, load.
 - **5.8:** no chat line for each currency gain (`Gallimaufry 2,168,133 / 2,500,000` after every Sortie
