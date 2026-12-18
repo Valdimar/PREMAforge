@@ -30,7 +30,7 @@ and the commands are split into three parts.
 -- Addon details Windower shows in //lua list, and the chat commands it answers to
 _addon.name     = 'PREMAforge'
 _addon.author   = 'Valdimar @ Phoenix'
-_addon.version  = '6.4'
+_addon.version  = '6.5'
 _addon.commands = {'pf', 'premaforge', 'prema'}
 
 -- Windower libraries: logger (chat helpers), config (XML settings files) and resources
@@ -137,14 +137,39 @@ local defaults = {
     },
     visible      = true,
 }
--- Load data/settings.xml, filling in anything missing from the defaults above
-local settings = config.load(defaults)
--- 5.5: the size used to be 'scale', which held 'ui' or a number; Windower warns when a saved value's
--- type differs from its default. Move it to window_scale, always as text ('1.5x').
--- Also run at login, since that's when a character's own saved values are read (5.6).
--- (6.2) Windower never deletes keys from settings.xml, and the file made before 5.5 has
--- <scale>ui</scale> in its global section, so the old key comes back on every load. Move it once
--- (scale_moved), only a real number, and never over a size already chosen; otherwise ignore it.
+-- (6.5) Every setting is the character's own: data/settings_<Name>.xml, read fresh from the defaults
+-- at each login. settings.xml (Windower's shared file with a section per character) let a value
+-- missing from its shared section carry over from the last character, and a save to 'all' wiped
+-- every character's section. Before you log in the defaults apply and nothing is saved.
+local function deep_copy(t)
+    if type(t) ~= 'table' then return t end
+    local o = {}
+    for k, v in pairs(t) do o[k] = deep_copy(v) end
+    return o
+end
+-- Make dst hold exactly src's values, keeping dst's own sub-tables (the windows keep pointers to
+-- settings.window.pos and the others, so those tables must stay the same ones)
+local function assign(dst, src)
+    for k in pairs(dst) do if src[k] == nil then dst[k] = nil end end
+    for k, v in pairs(src) do
+        if type(v) == 'table' then
+            if type(dst[k]) ~= 'table' then dst[k] = {} end
+            assign(dst[k], v)
+        else
+            dst[k] = v
+        end
+    end
+end
+local settings = deep_copy(defaults)
+ui.settings = settings   -- the live table (the test harness reads it)
+local settings_file      -- the logged-in character's file (a config table), nil before login
+local function save_settings()
+    if not settings_file then return end
+    assign(settings_file, settings)
+    config.save(settings_file, 'all')
+end
+-- 5.5: the size used to be 'scale', which held 'ui' or a number. Move it to window_scale, always
+-- as text ('1.5x'), once (scale_moved), only a real number, and never over a size already chosen.
 function ui.migrate_scale(s)
     local old = s.scale
     s.scale = nil
@@ -152,9 +177,33 @@ function ui.migrate_scale(s)
     local n = tonumber(old)
     if n and s.window_scale == 'ui' then s.window_scale = ('%gx'):format(n) end
     s.scale_moved = true
-    config.save(s)
 end
-ui.migrate_scale(settings)
+local function load_settings_for(name)
+    if not name or name == '' then return end
+    local path = 'data/settings_' .. name .. '.xml'
+    local had = windower.file_exists(windower.addon_path .. path)
+    local t = config.load(path, deep_copy(defaults))
+    if not had and windower.file_exists(windower.addon_path .. 'data/settings.xml') then
+        -- first time on this character: start from what settings.xml holds for it (the shared
+        -- section with its own section on top; Windower reads it for whoever is logged in)
+        assign(t, config.load('data/settings.xml', deep_copy(defaults)))
+    end
+    ui.migrate_scale(t)
+    -- 0.9: the window shows everywhere by default; settings from before then said 'farm'
+    t.layout = 'tall'
+    if not t.show_in_v8 then t.show_in, t.show_in_v8 = 'always', true end
+    settings_file = t
+    assign(settings, t)
+    save_settings()
+end
+do
+    local p = windower.ffxi.get_player()
+    if p and p.name then load_settings_for(p.name) end
+end
+-- At login: that character's settings, before anything else reads them (this runs first of the
+-- addon's login handlers; the one further down applies the size and moves the windows)
+windower.register_event('login', function(name) load_settings_for(name) end)
+windower.register_event('logout', function() save_settings(); settings_file = nil end)
 nexus.setup{
     command = 'pf',
     nui = function() return ui.module() end,
@@ -162,13 +211,6 @@ nexus.setup{
     state = function() return {shown = settings.visible and true or false, locked = settings.locked and true or false} end,
     verbs = {show = 'show', hide = 'hide', toggle = 'toggle', lock = 'lock', unlock = 'unlock'},
 }
--- 0.9: the window shows everywhere by default (minimize it with - in its corner). Settings saved
--- by earlier versions say 'farm', so switch them once; //pf where still picks either way.
-settings.layout = 'tall'
-if not settings.show_in_v8 then
-    settings.show_in, settings.show_in_v8 = 'always', true
-    config.save(settings, 'all')
-end
 
 -------------------------------------------------------------------------------
 -- Data: every stage NM (Lv80, Lv85, Lv90) and its pop chain, then the materials
@@ -1180,7 +1222,7 @@ ui.init{say = say, font = settings.font, size = settings.size, line_h = settings
 -- The main window (layer 1). Drag it anywhere; clicks go to hooks.main_click.
 local main_win = ui.window{id = 1, z = 10, title = 'PREMAforge', pos = settings.window.pos,
     on_click = function(a) if hooks.main_click then hooks.main_click(a) end end,
-    on_move = function() config.save(settings) end}
+    on_move = function() save_settings() end}
 
 -- The minimized bar has its own spot: drag it out of the way and the window still opens where it
 -- was. The window uses (and dragging changes) window.pos open and window.min_pos minimized.
@@ -1258,7 +1300,7 @@ function tall.toggle(key)
     if key:find('^card:') then
         local k = key:sub(6)
         settings.open_card = (settings.open_card == k) and '' or k
-        config.save(settings)
+        save_settings()
         return
     end
     tall.is(key)
@@ -1267,7 +1309,7 @@ function tall.toggle(key)
     for k in pairs(tall.fold) do keys[#keys + 1] = k end
     table.sort(keys)
     settings.folded = table.concat(keys, ',')
-    config.save(settings)
+    save_settings()
 end
 -- Slim: minimize every card (or open every card)
 function tall.slim(on)
@@ -1279,7 +1321,7 @@ function tall.slim(on)
     for k in pairs(tall.fold) do keys[#keys + 1] = k end
     table.sort(keys)
     settings.folded = table.concat(keys, ',')
-    config.save(settings)
+    save_settings()
 end
 -- Cut text to fit px pixels, ending in '...'
 function tall.trunc(text, px)
@@ -3751,7 +3793,7 @@ win = ui.window{id = 2, z = 20, title = 'PREMAforge', focus = true, on_click = p
                 center = (not placed) and 'third' or nil, pos = placed and settings.picker_pos or nil,
                 on_move = function(x, y)
                     settings.picker_pos.x, settings.picker_pos.y = x, y
-                    config.save(settings)
+                    save_settings()
                 end}
 
 -- While it's open: redraw once a second, so the counts stay current
@@ -3821,7 +3863,7 @@ hooks.main_click = function(a)
     if a == 'min' then
         settings.minimized = not settings.minimized
         place_main()
-        config.save(settings)
+        save_settings()
         render()
     elseif type(a) == 'table' and a.cmd then
         windower.send_command(a.cmd)
@@ -3839,7 +3881,7 @@ hooks.redraw[#hooks.redraw + 1] = function() if shown then render() end end
 -- On unload: save the settings (ui.lua leaves nui first)
 windower.register_event('unload', function()
     nexus.unload()
-    config.save(settings)
+    save_settings()
 end)
 
 -------------------------------------------------------------------------------
@@ -3892,7 +3934,7 @@ lights_reset()
 -- The lights window (layer 3): drag it anywhere, the spot is saved
 local lights_redraw = {}   -- (lights_redraw.fn is set once lights_render exists)
 local lights_win = ui.window{id = 3, z = 5, title = 'Lights', pos = settings.lights.pos,
-                             on_move = function() config.save(settings) end,
+                             on_move = function() save_settings() end,
                              on_click = function(a)
                                  if type(a) == 'table' and a.fold then
                                      tall.toggle(a.fold)
@@ -4387,7 +4429,7 @@ end
 -- The Atma window (layer 4): drag it anywhere, the spot is saved
 local atma_redraw = {}
 local atma_win = ui.window{id = 4, z = 5, title = 'Atma', pos = settings.atma.pos,
-                           on_move = function() config.save(settings) end,
+                           on_move = function() save_settings() end,
                            on_click = function(a)
                                if type(a) == 'table' and a.fold then
                                    tall.toggle(a.fold)
@@ -4587,7 +4629,7 @@ local EL_COLOR = {
 -- The Procs window (layer 5): drag it anywhere, the spot is saved
 local procs_redraw = {}
 local procs_win = ui.window{id = 5, z = 5, title = 'Red procs', pos = settings.procs.pos,
-                            on_move = function() config.save(settings) end,
+                            on_move = function() save_settings() end,
                             on_click = function(a)
                                 if type(a) == 'table' and a.fold then
                                     tall.toggle(a.fold)
@@ -4719,23 +4761,23 @@ do
         if n < #FOES then return false end
         say('All 15 Peculiar Foes done this month. Closing the RoE window (//pf roe4 opens it again).')
         settings.roe.visible = false
-        config.save(settings)
+        save_settings()
         return true
     end
     local redraw = {}
     local shown = false
     local win = ui.window{id = 7, z = 5, title = 'RoE Quests 4', pos = settings.roe.pos,
-        on_move = function() config.save(settings) end,
+        on_move = function() save_settings() end,
         on_click = function(a)
             if type(a) ~= 'table' then return end
             if a.roe then
                 local p = (tonumber(settings.roe.page) or 1) + a.roe
                 if p < 1 then p = pages elseif p > pages then p = 1 end   -- wraps round
                 settings.roe.page = p
-                config.save(settings)
+                save_settings()
             elseif a.roe_close then
                 settings.roe.visible = false
-                config.save(settings)
+                save_settings()
             end
             if redraw.fn then redraw.fn() end
         end}
@@ -4819,7 +4861,7 @@ do
             elseif arg == 'off' then settings.roe.visible = false
             else settings.roe.visible = not settings.roe.visible end
         end
-        config.save(settings)
+        save_settings()
         update()
     end
 
@@ -4849,10 +4891,24 @@ do
         coroutine.schedule(function() win.pos = settings.roe.pos; win:move(settings.roe.pos.x, settings.roe.pos.y) end, 1)
     end)
 
-    -- Objective numbers learned so far (the same for every character): settings.roe.ids "VI=4321,..."
+    -- Objective numbers learned so far, "VI=4321,...": the same for every character, so they're in
+    -- their own shared file (6.5; settings are per character now). Ones learned before 6.5 sit in
+    -- the character's settings.roe.ids and are moved over the first time they're needed.
+    local roe_file = config.load('data/roe_ids.xml', {ids = ''})
     local function ids()
         local t = {}
-        for k, v in tostring(settings.roe.ids or ''):gmatch('([IVX]+)=(%d+)') do t[k] = tonumber(v) end
+        for k, v in tostring(roe_file.ids or ''):gmatch('([IVX]+)=(%d+)') do t[k] = tonumber(v) end
+        local moved = false
+        for k, v in tostring(settings.roe.ids or ''):gmatch('([IVX]+)=(%d+)') do
+            if not t[k] then t[k], moved = tonumber(v), true end
+        end
+        if moved then
+            local parts = {}
+            for k, v in pairs(t) do parts[#parts + 1] = k .. '=' .. v end
+            table.sort(parts)
+            roe_file.ids = table.concat(parts, ',')
+            config.save(roe_file, 'all')
+        end
         return t
     end
     -- 0x111: the objectives you have set, 30 slots of (12-bit id, 20-bit progress)
@@ -4868,8 +4924,8 @@ do
             local parts = {}
             for k, v in pairs(t) do parts[#parts + 1] = k .. '=' .. v end
             table.sort(parts)
-            settings.roe.ids = table.concat(parts, ',')
-            config.save(settings)
+            roe_file.ids = table.concat(parts, ',')
+            config.save(roe_file, 'all')
             learn = nil
         elseif os.clock() - learn.at > 15 then learn = nil end
     end
@@ -5322,11 +5378,11 @@ cmd_parts[1] = function(cmd, args, rest)
         end
     -- (5.3) //pf lock / unlock: stop the windows being dragged, or allow it again
     elseif cmd == 'lock' or cmd == 'unlock' then
-        settings.locked = (cmd == 'lock'); ui.locked = settings.locked; config.save(settings)
+        settings.locked = (cmd == 'lock'); ui.locked = settings.locked; save_settings()
         say(settings.locked and 'windows locked: they can\'t be dragged (//pf unlock)' or 'windows unlocked: drag them anywhere')
     -- //pf min: minimize to the header, or restore
     elseif cmd == 'min' then
-        settings.minimized = onoff(args[1], settings.minimized); place_main(); config.save(settings); set_visible(shown)
+        settings.minimized = onoff(args[1], settings.minimized); place_main(); save_settings(); set_visible(shown)
         say(settings.minimized and 'window minimized' or 'window restored')
     -- On/off settings: compact steps, RED!!! tags, this zone's NMs only, chat announcements
     elseif cmd == 'compact' then settings.compact = onoff(args[1], settings.compact); say('compact ' .. (settings.compact and 'on' or 'off'))
@@ -5540,7 +5596,7 @@ cmd_parts[2] = function(cmd, args, rest)
     elseif cmd == 'reload' then
         -- Reload the addon itself (picks up a new version you copied in)
         say('reloading...')
-        config.save(settings)
+        save_settings()
         windower.send_command('lua reload ' .. _addon.name)
         return
     else return false end
@@ -5558,7 +5614,7 @@ cmd_parts[3] = function(cmd, args, rest)
             or 'Atma, Procs and Lights buttons and RED PROC: only in Abyssea zones')
     elseif cmd == 'atma' then
         settings.atma.visible = onoff(args[1], settings.atma.visible)
-        config.save(settings)
+        save_settings()
         say(settings.atma.visible and 'Atma window on (it shows in the Abyssea zones)' or 'Atma window off')
         atma_update()
         if settings.atma.visible and not atma_is_shown() then say('you are not in an Abyssea zone right now; it will appear when you are') end
@@ -5573,14 +5629,14 @@ cmd_parts[3] = function(cmd, args, rest)
     -- //pf procs [on|off]: the red proc weapon skill window
     elseif cmd == 'procs' then
         settings.procs.visible = onoff(args[1], settings.procs.visible)
-        config.save(settings)
+        save_settings()
         say(settings.procs.visible and 'Procs window on' or 'Procs window off')
         procs_update()
         return
     -- //pf lights [on|off]: the lights window
     elseif cmd == 'lights' then
         settings.lights.visible = onoff(args[1], settings.lights.visible)
-        config.save(settings)
+        save_settings()
         say(settings.lights.visible and 'lights window on (it shows while you are in Abyssea)' or 'lights window off')
         lights_update()
         if settings.lights.visible and not lights_is_shown() then say('you are not in Abyssea right now; it will appear when you are') end
@@ -5757,7 +5813,7 @@ cmd_parts[3] = function(cmd, args, rest)
         local v = lc(args[1])
         if v == 'text' or v == 'nui' then
             settings.text_only = (v == 'text')
-            config.save(settings)
+            save_settings()
             say(v == 'text' and 'plain text boxes from now on; reloading' or 'the game\'s own windows from now on; reloading')
             windower.send_command('lua reload ' .. _addon.name)
             return
@@ -5848,7 +5904,7 @@ windower.register_event('addon command', function(cmd, ...)
         return
     end
     -- A setting changed: save it, keep the window hidden if it was turned off, and redraw
-    config.save(settings)
+    save_settings()
     if not settings.visible then set_visible(false) end
     mark()
 end)
@@ -5896,12 +5952,13 @@ windower.register_event('load', function()
     mark()
 end)
 
--- Window spots are saved per character (Windower's settings file keeps one set per name); at
--- login the settings switch to that character's, so move every window to its spots
+-- Every setting is per character (6.5: data/settings_<Name>.xml); at login the settings switch
+-- to that character's, so apply them and move every window to its spots
 windower.register_event('login', function()
     coroutine.schedule(function()
-        -- 5.6: the size is saved per character too; apply this character's
-        ui.migrate_scale(settings)
+        -- this character's settings (6.5: read at login, see load_settings_for): line spacing,
+        -- lock, size, then every window to its spots
+        ui.line_h, ui.locked = settings.line_h, settings.locked and true or false
         if ui.scale ~= settings.window_scale then ui.set_scale(settings.window_scale) end
         place_main()
         for _, p in ipairs({{tall.lights_win, settings.lights}, {tall.atma_win, settings.atma}, {tall.procs_win, settings.procs}}) do

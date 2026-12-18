@@ -21,7 +21,7 @@ own, and shows the step after it: what it needs, how many you have and where to 
 - **Step cards** for every non-Empyrean step: the big pile (Alexandrite, Beitetsu, Byne Bills,
   Pluton...) as a big count with a gauge, then a NEEDS box with each item, key item and note.
 
-**Author:** Valdimar @ Phoenix  **Version:** 6.4 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
+**Author:** Valdimar @ Phoenix  **Version:** 6.5 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
 
 ## Install
 
@@ -77,7 +77,7 @@ On Linux or WSL: `sudo apt install g++-mingw-w64-i686`, then `sh plugin/build.sh
 - Every window hides while you zone (from leaving until 3 seconds after the new zone loads; leaving
   is caught from the game's zone-out request, the server's zone-out, or your character vanishing
   from the game while the next zone loads) and
-  during cutscenes (`hide_in_cutscene` in `data/settings.xml`), like Job-HUD and InfoGear.
+  during cutscenes (`hide_in_cutscene` in `data/settings_<Name>.xml`), like Job-HUD and InfoGear.
 - **Text is ASCII only**: the game font nui uses has no other characters. Anything else shows
   as `?`.
 - **If nui can't hook the game** (a game update it doesn't know yet), it draws nothing and says
@@ -668,7 +668,8 @@ character.
 different day each month), not on a calendar date. The game sends which objectives you've completed
 when you log in (packet 0x112) and which you have set (0x111), but it only knows them by number.
 PREMAforge learns each foe's number the first time you complete it after this version (it drops out
-of your set objectives at that moment) and keeps them in `data/settings.xml`. From then on the
+of your set objectives at that moment) and keeps them in `data/roe_ids.xml`, shared by all your
+characters, since the numbers are the same for everyone. From then on the
 game's data ticks and unticks that foe, so after the version update it shows as not done by
 itself, and setting the objective again unticks it too. Until a foe's number is learned, its tick
 lapses after 31 days, and `//pf roe4 reset` clears them all; `//pf roe4 done IX` / `//pf roe4 undo IX` set one by hand (a plain number works too: `//pf roe4 done 9`).
@@ -880,8 +881,25 @@ mistyped command suggests the ones it might be (`//pf tim` → `timer, time`).
 Older names still work: `weapon` (= `add`), `clear` (= `remove all`), `path` (= `stage`),
 `list` (= `chain`), `killed` (= `timer`).
 
-Display settings are in `addons/PREMAforge/data/settings.xml`; each
-character's weapon list is in `addons/PREMAforge/data/<CharacterName>.xml`.
+### Settings are per character
+
+Every setting is your character's own: window spots and size (`scale`), width and spacing, lock,
+minimized, which windows are open, the alerts and their `soon` lead time, sound and flash,
+`where`, `compact`, `zone`, `red`, `announce`, `every`, `goal`, `near` and the rest. Each
+character's are in `addons/PREMAforge/data/settings_<CharacterName>.xml`, read fresh at login, so
+changing one on one character never touches another. A character that hasn't logged in yet starts
+from the defaults. Before you log in the defaults apply and nothing is saved. `ui text` / `ui nui` and the
+text boxes' `size` are per character too, but take effect the next time the addon loads.
+
+The first time each character logs in on this version, it starts from what the old shared
+`data/settings.xml` held for it (the shared values, with that character's own on top), so nothing
+is lost. `settings.xml` isn't changed or used after that; you can delete it once all your
+characters have logged in.
+
+Shared by all characters on purpose: the RoE Quests 4 objective numbers (`data/roe_ids.xml`), the
+??? marks (`data/marks.xml`) and the counts your other characters hold
+(`data/shared_counts.xml`). Each character's weapons, stages, kill log and currency readings are in
+`addons/PREMAforge/data/<CharacterName>.xml`.
 
 ## Notes
 
