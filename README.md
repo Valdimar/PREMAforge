@@ -21,7 +21,7 @@ own, and shows the step after it: what it needs, how many you have and where to 
 - **Step cards** for every non-Empyrean step: the big pile (Alexandrite, Beitetsu, Byne Bills,
   Pluton...) as a big count with a gauge, then a NEEDS box with each item, key item and note.
 
-**Author:** Valdimar @ Phoenix  **Version:** 6.3 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
+**Author:** Valdimar @ Phoenix  **Version:** 6.4 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
 
 ## Install
 
@@ -714,7 +714,7 @@ A sound and a big line of text at the top of the screen for:
 | Alert | When | Sound |
 | --- | --- | --- |
 | `atma` | you target an NM whose Atma you don't have | chime |
-| `soon` | a timed NM's respawn window opens in about a minute | chime |
+| `soon` | a timed NM's respawn window opens in 1 minute (or what you set: `//pf alert soon 3`) | chime |
 | `respawn` | a timed NM's respawn window opens | chime |
 | `up` | a timed NM's window has passed: it should be up (**off** by default) | chime |
 | `weakness` | the log names your target's weakness (with the weapon skill to use) | chime |
@@ -723,7 +723,9 @@ A sound and a big line of text at the top of the screen for:
 | `time` | under 10 minutes (leave within 5) and under 5 minutes (1-hour lockout if you leave) | alert |
 
 `//pf alert` lists them, `//pf alert respawn off` turns one off, `//pf alert test` plays
-one. `//pf sound off` keeps the text but drops the sound; `//pf flash off` keeps the sound
+one. `//pf alert soon <minutes>` sets how early the `soon` warning comes, from 0.5 to 10 minutes
+(default 1): `//pf alert soon 3` gives you 3 minutes to get in position before a timed NM can
+pop. It's saved. `//pf sound off` keeps the text but drops the sound; `//pf flash off` keeps the sound
 but drops the text. The sounds are in the addon's `sounds` folder; swap in your own `.wav`
 files with the same names if you like.
 
@@ -741,7 +743,8 @@ minutes**. PREMAforge sees the kill from the game's own defeat message (with the
 - **Next step:** while a timed NM can't have respawned yet, the NEXT step moves on to
   something else you can do in the meantime, and comes back to it when nothing else is left.
 - **Chat:** `Chukwa down: respawns in 10-15 min (about 00:41-00:46)`.
-- **Alerts:** a heads-up about a minute before the window opens (`soon`), another when it
+- **Alerts:** a heads-up before the window opens (`soon`: 1 minute by default, `//pf alert soon 3`
+  for 3), another when it
   opens (`respawn`), and, if you turn it on with `//pf alert up on`, one when the window has
   passed and it should be up.
 
@@ -858,6 +861,7 @@ mistyped command suggests the ones it might be (`//pf tim` → `timer, time`).
 | --- | --- |
 | `alert` | List the alerts and whether each is on |
 | `alert <kind> [on\|off]` / `alert test` | Turn one on or off / try one |
+| `alert soon <minutes>` | How long before a timed NM's respawn window the `soon` warning comes (0.5-10, default 1) |
 | `sound [on\|off]` / `flash [on\|off]` | Alert sounds / big on-screen text |
 | `announce [on\|off]` | Chat lines for new key items, counts and reaching your goal |
 

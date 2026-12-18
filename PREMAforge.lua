@@ -30,7 +30,7 @@ and the commands are split into three parts.
 -- Addon details Windower shows in //lua list, and the chat commands it answers to
 _addon.name     = 'PREMAforge'
 _addon.author   = 'Valdimar @ Phoenix'
-_addon.version  = '6.3'
+_addon.version  = '6.4'
 _addon.commands = {'pf', 'premaforge', 'prema'}
 
 -- Windower libraries: logger (chat helpers), config (XML settings files) and resources
@@ -83,6 +83,7 @@ local defaults = {
     window_scale = 'ui',    -- window size: ui (like the game's windows) | one (1:1 pixels) | '1.5x'
                             -- (always text: a number here would clash with the text default; 5.5)
     scale_moved  = false,   -- (6.2) the old 'scale' has been moved over (once, per character)
+    soon_min     = 1,       -- (6.4) minutes before a timed NM's window that the 'soon' alert fires
     line_h       = 17,      -- pixels per line of text (the game font's cell is 16; 16-24)
     text_only    = false,   -- plain text boxes instead of nui (//pf ui text)
     hide_in_cutscene = true,
@@ -108,7 +109,7 @@ local defaults = {
     sounds       = true,    -- play a sound with alerts
     flash        = true,    -- show alerts big on screen
     alerts = {              -- which events alert
-        soon     = true,    -- a timed NM's window opens in about a minute
+        soon     = true,    -- a timed NM's window opens soon (soon_min minutes before)
         respawn  = true,    -- a timed NM's respawn window opens
         up       = false,   -- a timed NM's window has passed: it should be up
         atma     = true,    -- you target an NM whose Atma you don't have
@@ -4067,11 +4068,21 @@ end)
     return lights_update, function() return lights_shown end
 end)()
 
+-- (6.4) How early the 'soon' alert fires, in minutes (0.5-10), and minutes as text ("2.5 min")
+function tall.soon_lead()
+    local m = tonumber(settings.soon_min) or 1
+    return math.max(0.5, math.min(10, m))
+end
+function tall.mins(m)
+    if m < 1 then return ('%d sec'):format(math.floor(m * 60 + 0.5)) end
+    return ('%g min'):format(math.floor(m * 2 + 0.5) / 2)
+end
+
 -- Once a second: respawn windows opening, Abyssea time running low, and the
 -- lights window; every frame: the flash
 do -- (in a do block to keep the main chunk under Lua's 200-local limit)
 -- respawn_seen: each timed NM's state last second; respawn_soon: the kill the
--- 1-minute warning was given for; tick_wall: the last second handled
+-- 'soon' warning was given for; tick_wall: the last second handled
 local respawn_seen, respawn_soon, tick_wall = {}, {}, 0
 windower.register_event('prerender', function()
     flash_tick()
@@ -4079,13 +4090,14 @@ windower.register_event('prerender', function()
     if wall == tick_wall then return end
     tick_wall = wall
 
-    -- Respawn alerts: a minute before the window, when it opens, when it's passed
+    -- Respawn alerts: soon_min minutes before the window, when it opens, when it's passed
     for name, t in pairs(TIMED) do
         local st, lo = respawn_state(t.name, t.respawn)
-        -- A minute's warning, once per kill
-        if st == 'cooling' and lo <= 60 and respawn_soon[name] ~= killed[t.name] then
+        -- A warning soon_min minutes ahead (//pf alert soon <minutes>), once per kill
+        local lead = tall.soon_lead()
+        if st == 'cooling' and lo <= lead * 60 and respawn_soon[name] ~= killed[t.name] then
             respawn_soon[name] = killed[t.name]
-            alert('soon', t.name .. ': window opens in 1 min')
+            alert('soon', ('%s: window opens in %s'):format(t.name, tall.mins(math.min(lead, lo / 60))))
         end
         if st == 'window' and respawn_seen[name] == 'cooling' then
             alert('respawn', t.name .. ' may be up now')
@@ -5092,6 +5104,7 @@ help.TOPICS = {
     {'alerts', 'Alerts', {
         {'alert', 'list the alerts and whether each is on'},
         {'alert <kind> [on|off] | alert test', 'turn one on or off / try one'},
+        {'alert soon <minutes>', 'how long before a timed NM\'s respawn window the warning comes (0.5-10, default 1)'},
         {'sound [on|off] | flash [on|off]', 'alert sounds / big on-screen text'},
         {'announce [on|off]', 'chat lines for new key items and counts'},
     }},
@@ -5160,7 +5173,7 @@ function help.status()
         settings.near_rate > 0 and ('every ' .. settings.near_rate .. 's') or 'off', o(settings.sounds), o(settings.flash)))
     local parts = {}
     for _, k in ipairs({'soon', 'respawn', 'up', 'atma', 'weakness', 'redproc', 'goal', 'time'}) do
-        parts[#parts + 1] = k .. ' ' .. o(settings.alerts[k])
+        parts[#parts + 1] = k .. ' ' .. o(settings.alerts[k]) .. (k == 'soon' and (' (' .. tall.mins(tall.soon_lead()) .. ')') or '')
     end
     windower.add_to_chat(207, '  alerts: ' .. table.concat(parts, ', '))
     if char.data then
@@ -5656,14 +5669,24 @@ cmd_parts[3] = function(cmd, args, rest)
             local parts = {}
             for _, k in ipairs({'soon', 'respawn', 'up', 'atma', 'weakness', 'redproc', 'goal', 'time'}) do
                 parts[#parts + 1] = k .. (settings.alerts[k] and ' on' or ' off')
+                    .. (k == 'soon' and (' (' .. tall.mins(tall.soon_lead()) .. ' ahead)') or '')
             end
             say('alerts: ' .. table.concat(parts, ', ') .. '  (sound ' .. (settings.sounds and 'on' or 'off')
                 .. ', flash ' .. (settings.flash and 'on' or 'off') .. ')')
-            windower.add_to_chat(207, '  //pf alert <kind> [on|off]   //pf alert test   //pf sound [on|off]   //pf flash [on|off]')
+            windower.add_to_chat(207, '  //pf alert <kind> [on|off]   //pf alert soon <minutes>   //pf alert test   //pf sound [on|off]   //pf flash [on|off]')
             return
         end
-        settings.alerts[kind] = onoff(args[2], settings.alerts[kind])
-        say(kind .. ' alert ' .. (settings.alerts[kind] and 'on' or 'off'))
+        -- (6.4) //pf alert soon <minutes>: how long before the respawn window it warns (and on)
+        if kind == 'soon' and tonumber(args[2]) then
+            local m = tonumber(args[2])
+            if m < 0.5 or m > 10 then say('soon alert: give 0.5 to 10 minutes (now ' .. tall.mins(tall.soon_lead()) .. ')'); return end
+            settings.soon_min, settings.alerts.soon = m, true
+            say(('soon alert on: %s before a timed NM\'s respawn window opens'):format(tall.mins(tall.soon_lead())))
+        else
+            settings.alerts[kind] = onoff(args[2], settings.alerts[kind])
+            say(kind .. ' alert ' .. (settings.alerts[kind] and 'on' or 'off')
+                .. (kind == 'soon' and settings.alerts.soon and (' (' .. tall.mins(tall.soon_lead()) .. ' ahead; //pf alert soon <minutes> to change)') or ''))
+        end
     -- //pf layout / wide / tall: gone in 1.4 (the cards are the only layout)
     elseif cmd == 'layout' then
         say('there\'s one layout now, the cards; //pf slim minimizes every card to one line of what to do next')
