@@ -21,7 +21,7 @@ own, and shows the step after it: what it needs, how many you have and where to 
 - **Step cards** for every non-Empyrean step: the big pile (Alexandrite, Beitetsu, Byne Bills,
   Pluton...) as a big count with a gauge, then a NEEDS box with each item, key item and note.
 
-**Author:** Valdimar @ Phoenix  **Version:** 6.5 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
+**Author:** Valdimar @ Phoenix  **Version:** 6.6 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
 
 ## Install
 
@@ -446,8 +446,8 @@ The window appears in all nine Abyssea zones with Empyrean NMs.
 | **Bukhis** (Lv85) | ??? #4 G-10, Vunkerl | Ingrown taurus nail (Khalkotaur, H-10: Gnarled Taurus Horn ← Aestutaur) · Ossified gargouille hand (Quasimodo, G-11: Gargouille Stone ← Gruesome Gargouille) · Imbrued vampyr fang (Lord Varney, G/H-10, timed) |
 | **Dragua** (Lv90) | ??? #4 G-9, Altepa | Bloodied dragon ear (Hazhdiha, G/H-9/10, timed) |
 | **Orthrus** (Lv90) | ??? #7 F-7, Altepa | Steaming cerberus tongue (Amarok, G-5: Sharabha Hide ← Sharabha ← Sand-caked Fang ← Dune Manticore; H.Q. Dhalmel Hide ← Camelopardalis; Tiger King Hide ← Ansherekh, timed) |
-| **Apademak** (Lv90) | ??? #7 F-6, Uleguerand | Torn khimaira wing (Dhorme Khimaira, G-7: Snow God Core ← Upas-Kamuy ← Gelid Arm ← Snowflake; Sisyphus Fragment ← Sisyphus, free spawn among Verglas Golems; H.Q. Marid Hide ← Olyphant) |
-| **Isgebind** (Lv90) | ??? #6 I-5, Uleguerand | Begrimed dragon hide (Kur, I/J-5, free spawn among Adasaurus) |
+| **Apademak** (Lv90) | ??? #7 F-6, Uleguerand | Torn khimaira wing (Dhorme Khimaira, G-7: Snow God Core ← Upas-Kamuy ← Gelid Arm ← Snowflake; Sisyphus Fragment ← Sisyphus, F/G-6, timed; H.Q. Marid Hide ← Olyphant) |
+| **Isgebind** (Lv90) | ??? #6 I-5, Uleguerand | Begrimed dragon hide (Kur, I/J-5, timed) |
 | **Alfard** (Lv90) | ??? #8 J-8, Grauberg | Venomous hydra fang (Ningishzida, I-7/8: Minaruja Skull ← Minaruja ← Pursuer's Wing ← Faunus Wyvern; Jaculus Wing ← Jaculus, timed; H.Q. Wivre Hide ← Glade Wivre) |
 | **Azdaja** (Lv90) | ??? #7 C-8, Grauberg | Vacant bugard eye (Deelgeed, F-9, timed) |
 
@@ -905,11 +905,11 @@ Shared by all characters on purpose: the RoE Quests 4 objective numbers (`data/r
 
 - Every chain is checked against Arciel Spira's Abyssea zone maps (wilddragonchase.com) as well
   as BG Wiki. The maps also gave Uleguerand's conflux numbers, the spots of the Tahrongi
-  regular mobs, Fistule's real trigger (Guimauve), and the NMs that spawn among regular mobs:
-  Sisyphus (Verglas Golems), Kur (Adasaurus), Jaculus (Putrid Peapuk), Deelgeed (Deimobugard)
-  and Ansherekh (Manigordo).
+  regular mobs, Fistule's real trigger (Guimauve), and the timed NMs that spawn among regular
+  mobs: Sisyphus (Verglas Golems), Kur (Adasaurus), Jaculus (Putrid Peapuk), Deelgeed
+  (Deimobugard) and Ansherekh (Manigordo). Abyssea has no lottery spawns.
 - Timed Lv85/Lv90 NMs (Tunga, Amun, Gukumatz, Heqet, Hrosshvalur, Lord Varney, Hazhdiha,
-  Ansherekh, Jaculus, Deelgeed) get the same 10-15 minute respawn timers as Chukwa.
+  Ansherekh, Sisyphus, Kur, Jaculus, Deelgeed) get the same 10-15 minute respawn timers as Chukwa.
 
 - Items and key items are matched by name against Windower's resources (short and long
   names). The weapons' own forms are item ids, read from the same resources. Any name that isn't found is listed in chat on load.

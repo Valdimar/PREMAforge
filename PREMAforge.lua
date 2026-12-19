@@ -30,7 +30,7 @@ and the commands are split into three parts.
 -- Addon details Windower shows in //lua list, and the chat commands it answers to
 _addon.name     = 'PREMAforge'
 _addon.author   = 'Valdimar @ Phoenix'
-_addon.version  = '6.5'
+_addon.version  = '6.6'
 _addon.commands = {'pf', 'premaforge', 'prema'}
 
 -- Windower libraries: logger (chat helpers), config (XML settings files) and resources
@@ -465,8 +465,8 @@ local NMS = {
                 { item = {'Snow God Core'}, from = 'Upas-Kamuy', at = '(G-5)', vc = 7, kids = {
                     { item = {'Gelid Arm'}, from = 'Snowflake', vc = 7 },
                 }},
-                { item = {'Sisyphus Fragment'}, from = 'Sisyphus', at = '(G-6)', vc = 7,
-                  note = 'lottery', hint = 'free spawn among Verglas Golems' },
+                { item = {'Sisyphus Fragment'}, from = 'Sisyphus', at = '(F/G-6)', vc = 7, note = 'timed', respawn = {10, 15},
+                  hint = 'spawns among Verglas Golems' },
                 { item = {'H.Q. Marid Hide', 'High-Quality Marid Hide'}, from = 'Olyphant', vc = 7 },
             }},
         },
@@ -477,8 +477,8 @@ local NMS = {
         name = 'Isgebind', zone = 'Abyssea - Uleguerand', at = '(I-5)', vc = 6, stage = 90,
         drop = {"Isgebind's Heart", 'Isgebind Heart'},
         kids = {
-            { ki = 'Begrimed dragon hide', from = 'Kur', at = '(I/J-5)', vc = 6, red = true,
-              note = 'lottery', hint = 'free spawn among Adasaurus' },
+            { ki = 'Begrimed dragon hide', from = 'Kur', at = '(I/J-5)', vc = 6, red = true, note = 'timed', respawn = {10, 15},
+              hint = 'spawns among Adasaurus' },
         },
     },
 
@@ -1838,10 +1838,10 @@ end
 
 
 
--- The verb for a step: Camp (timed NM), Hunt (lottery spawn), Pop (has pop items) or Kill
+-- The verb for a step: Camp (timed NM), Pop (has pop items) or Kill. (Abyssea has no lottery
+-- spawns: Kur and Sisyphus, once marked so, are timed spawns, 6.6)
 local function step_verb(n)
     if n.note == 'timed' then return 'Camp' end
-    if n.note == 'lottery' then return 'Hunt' end
     if n.kids and #n.kids > 0 then return 'Pop' end
     return 'Kill'
 end
