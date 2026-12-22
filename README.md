@@ -21,7 +21,7 @@ own, and shows the step after it: what it needs, how many you have and where to 
 - **Step cards** for every non-Empyrean step: the big pile (Alexandrite, Beitetsu, Byne Bills,
   Pluton...) as a big count with a gauge, then a NEEDS box with each item, key item and note.
 
-**Author:** Valdimar @ Phoenix  **Version:** 6.6 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
+**Author:** Valdimar @ Phoenix  **Version:** 6.7 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
 
 ## Install
 
@@ -67,6 +67,9 @@ On Linux or WSL: `sudo apt install g++-mingw-w64-i686`, then `sh plugin/build.sh
 - The windows are drawn on top of the game's own menus, so they never hide behind them.
 - **Drag any window** by holding the left mouse button anywhere on it (not on a button or a
   clickable row) and moving. The spot is saved. Clicks on a window don't reach the game.
+- **Only the + / - buttons open or minimize** anything: a window, a card or a section. Clicking a
+  header, a heading or a card's name does nothing, so it's safe to grab a window there to drag it.
+  (In the plain text boxes, which have no buttons, clicking the line still does it.)
 - **Hovering** a clickable row (a key item, a weapon in the picker) highlights it; a button under the
   mouse (**-** / **+**, Menu, Atma...) lights up with a bright border and white text.
 - **Size:** by default the windows are drawn at the game's UI scale, so on a 4K screen with a
@@ -110,12 +113,11 @@ One card per weapon step, built to read at a glance:
   its weapon name in green and a **READY** tag, and its line reads `everything is here: ...`.
 - **Colour means status only:** green is ready, amber is under way, grey is not started or can't be
   counted. Weapon names are white, steps grey.
-- **One card is open at a time.** Click a card's row to open it: it shows the NM or step, the full
-  count, where to go and everything below. Clicking another card opens that one and minimizes
-  the first; clicking the open card minimizes it. `//pf slim` minimizes them all.
-- **Everything minimizes, to save screen space.** Click a heading to minimize or open it; the
-  small **+** / **-** at its right says which way it is, and it stays that way (also after a
-  reload):
+- **One card is open at a time.** Click the **+** at a card's right to open it: it shows the NM or
+  step, the full count, where to go and everything below. Opening another card minimizes the
+  first; the open card's **-** minimizes it. `//pf slim` minimizes them all.
+- **Everything minimizes, to save screen space.** Click the small **-** / **+** button at a
+  heading's right to minimize or open it, and it stays that way (also after a reload):
   - **Tracker:** each card (to two lines; one open at a time), and inside an open card the NEXT
     box, More info / KEY ITEMS, a step's NEEDS box, its **NOTES**, and the RED PROC helper. The
     whole window minimizes to a small "PREMA Forge" bar with **-** in its corner.
@@ -136,8 +138,8 @@ Inside an open Empyrean card:
 - Other characters' counts.
 - **Several weapons on one NM** (Redemption and Rhongomiant both on Chloris): each needs its own
   pile, so the count is against 100, and at 50 the card says `50 is enough to trade one weapon now`.
-- **More info** (in Abyssea only; closed at first): click it for the **KEY ITEMS** list (below).
-  Click **Less info** to close it again; it stays the way you left it.
+- **More info** (in Abyssea only; closed at first): click the **More info** button for the
+  **KEY ITEMS** list (below). The **Less info** button closes it again; it stays the way you left it.
 - **NEXT box:** the one best step for that NM right now, framed, with the icon of the item that
   step gets you. Same rules as EmpyBuilder: something you can pop or an item to move to your
   inventory comes first, and a step at the conflux you're at beats one that needs a warp.
@@ -149,8 +151,8 @@ Inside an open Empyrean card:
 - **Header:** the conflux you're nearest (`#2* 38y`) or how many weapons, your Abyssea time,
   and buttons: **Menu**; **ROE** (while a Prime weapon is on your list) opens the RoE Quests 4
   window; **Atma**, **Procs** and **Lights** open those windows (green while open),
-  **-** minimizes to the header (**+** brings it back). Clicking the rest of the header does the
-  same as **-**.
+  **-** minimizes to the header (**+** brings it back). The rest of the header is just for
+  dragging.
 
 ### Weapon picker
 
@@ -560,7 +562,7 @@ counts the gains since, as `120 / 230` against each light's cap (green at the ca
 | Ebon | Boosts every light (exact effect unknown) | 200 | Red chests (a stronger effect), or kill NMs |
 
 Any light can also come from a red chest (Red Sturdy Pyxis). The window shows what each light
-does and its cap; click **HOW TO RAISE THEM** for the last column. It also lists
+does and its cap; click the **+** beside **HOW TO RAISE THEM** for the last column. It also lists
 which of your still-needed pop items and key items a gold chest in this zone can give (Amber
 light raises gold chests):
 any of them in the first six zones, and the specific key items the maps list in Uleguerand,

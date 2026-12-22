@@ -30,7 +30,7 @@ and the commands are split into three parts.
 -- Addon details Windower shows in //lua list, and the chat commands it answers to
 _addon.name     = 'PREMAforge'
 _addon.author   = 'Valdimar @ Phoenix'
-_addon.version  = '6.6'
+_addon.version  = '6.7'
 _addon.commands = {'pf', 'premaforge', 'prema'}
 
 -- Windower libraries: logger (chat helpers), config (XML settings files) and resources
@@ -95,7 +95,7 @@ local defaults = {
     only_in_zone = false,   -- only show NMs for the Abyssea zone you're in
     announce     = true,    -- chat line on new key items and on reaching the goal
     red_alerts   = true,    -- RED!!! tags on key items that need a red proc
-    minimized    = false,   -- header strip only (click the header to toggle)
+    minimized    = false,   -- header strip only (the header's - / + toggles it)
     locked       = false,   -- (5.3) //pf lock: the windows can't be dragged
     rescan       = 60,      -- full bag + key item search every N seconds
     show_in      = 'always', -- where the window appears: always | farm | abyssea
@@ -1632,8 +1632,10 @@ local function first_id(ids)
 end
 
 -- The small + / - at the right of a heading (the whole heading is what you click)
-function tall.btn(key)
-    return {m = col(C.dim, tall.is(key) and '+' or '-'), align = 'right'}
+-- The + / - button that minimizes or opens a section (the only thing that does: 6.7)
+function tall.btn(key, open)
+    if open == nil then open = not tall.is(key) end
+    return {button = open and '-' or '+', action = {fold = key}, align = 'right'}
 end
 
 -- Column widths (in characters) for the wide layout
@@ -2481,8 +2483,8 @@ function tall.head(d, text, key, starts_closed, right)
     local open = starts_closed and set or (not set)
     local row = {{m = text}}
     if right then row[#row + 1] = {m = right, align = 'right'} end
-    row[#row + 1] = {m = col(C.dim, open and '-' or '+'), align = 'right'}
-    d:row(row, {action = {fold = key}, hover = true, plain = text .. (right and ('  ' .. right) or '') .. col(C.dim, open and '  [-]' or '  [+]')})
+    row[#row + 1] = tall.btn(key, open)
+    d:row(row, {action = {fold = key}, button_only = true, plain = text .. (right and ('  ' .. right) or '') .. col(C.dim, open and '  [-]' or '  [+]')})
     return open
 end
 
@@ -2491,7 +2493,7 @@ function tall.notes(d, nm, W)
     local k = 'notes:' .. nm.key
     d:gap(2)
     d:row({{m = col(C.dim, 'NOTES')}, tall.btn(k)},
-          {action = {fold = k}, hover = true, plain = col(C.dim, 'NOTES' .. (tall.is(k) and '  [+]' or '  [-]'))})
+          {action = {fold = k}, button_only = true, plain = col(C.dim, 'NOTES' .. (tall.is(k) and '  [+]' or '  [-]'))})
     if tall.is(k) then return end
     for _, l in ipairs(nm.info) do
         for _, part in ipairs(wrap(l, W)) do d:line(col(C.dim, part)) end
@@ -2560,8 +2562,8 @@ function tall.next_action_raw(nm)
 end
 
 -- A card's top: the weapon first. One row (icon, weapon, step, bar, short count, + / -),
--- and when the card is minimized, one more line: what to do next. Clicking the row opens the
--- card (closing the one that was open) or minimizes it.
+-- and when the card is minimized, one more line: what to do next. Its + / - button opens the
+-- card (closing the one that was open) or minimizes it (6.7: the rest of the row doesn't).
 -- Ready: everything this step needs is here (go and trade / pop)
 function tall.ready(nm, w)
     -- a weapon waiting with an NPC: ready when its time has come
@@ -2666,7 +2668,7 @@ local function card_head(d, g, W)
         row[#row + 1] = {m = col(C.warn, ctext), align = 'right'}
     end
     row[#row + 1] = tall.btn(ck)
-    d:row(row, {h = 26, action = {fold = ck}, hover = true,
+    d:row(row, {h = 26, action = {fold = ck}, button_only = true,
         plain = col(C.nm, table.concat(names, ', ')) .. col(C.head, '  ' .. label) .. '  ' .. col(C.text, ctext)
             .. col(C.dim, open and '  [-]' or '  [+]')})
     if not open then
@@ -2730,7 +2732,7 @@ local function render_task_card(d, g, W)
     local nk = 'needs:' .. nm.key
     local summary = (nm.countable or 0) == 0 and '' or col(nm.ready and C.good or C.dim, nm.ready and 'all here' or (nm.met .. ' of ' .. nm.countable .. ' items'))
     d:row({{m = col(C.pop, 'NEEDS')}, {m = summary, align = 'right'}, tall.btn(nk)},
-          {plain = col(C.pop, 'NEEDS  ') .. summary .. col(C.dim, tall.is(nk) and '  [+]' or '  [-]'), action = {fold = nk}})
+          {plain = col(C.pop, 'NEEDS  ') .. summary .. col(C.dim, tall.is(nk) and '  [+]' or '  [-]'), action = {fold = nk}, button_only = true})
     if tall.is(nk) then d:box_end(); tall.notes(d, nm, W); return end   -- minimized: just the heading
     for _, r in ipairs(nm.reqs) do
         if r.item then
@@ -2917,7 +2919,7 @@ local function render_tall()
                         if L.right then row[#row + 1] = {m = L.right, align = 'right'} end
                         if icon then row[#row + 1] = {icon = icon, size = 20, align = 'right'} end
                         row[#row + 1] = tall.btn(nk)
-                        d:row(row, {plain = l .. (L.right and ('   ' .. L.right) or '') .. col(C.dim, tall.is(nk) and '  [+]' or '  [-]'), action = {fold = nk}})
+                        d:row(row, {plain = l .. (L.right and ('   ' .. L.right) or '') .. col(C.dim, tall.is(nk) and '  [+]' or '  [-]'), action = {fold = nk}, button_only = true})
                     elseif not tall.is(nk) then
                         d:line(l)
                     end
@@ -2929,9 +2931,8 @@ local function render_tall()
                 local info_open = tall.abyssea() and tall.is(ik)
                 if tall.abyssea() and not nm.timed then
                     d:gap(3)
-                    d:row({{m = col(C.pop, info_open and 'Less info' or 'More info')},
-                           {m = col(C.dim, info_open and '-' or '+'), align = 'right'}},
-                          {action = {fold = ik}, hover = true,
+                    d:row({{button = info_open and 'Less info' or 'More info', action = {fold = ik}}},
+                          {action = {fold = ik}, button_only = true,
                            plain = col(C.pop, info_open and '[ Less info ]' or '[ More info ]')})
                 end
 
@@ -2948,7 +2949,7 @@ local function render_tall()
                            {m = col(got == total and C.good or C.warn, got .. '/' .. total), align = 'right'},
                            tall.btn(kk)},
                           {plain = col(C.head, 'KEY ITEMS  ') .. col(got == total and C.good or C.warn, got .. '/' .. total)
-                               .. col(C.dim, tall.is(kk) and '  [+]' or '  [-]'), action = {fold = kk}})
+                               .. col(C.dim, tall.is(kk) and '  [+]' or '  [-]'), action = {fold = kk}, button_only = true})
                     for _, e in ipairs(tall.is(kk) and {} or list) do
                         if e.ki.state == 'have' then
                             d:row({{mark = RGB.good, size = 7}, {at = 14, m = col(C.dim, e.ki.label)},
@@ -2979,7 +2980,7 @@ local function render_tall()
         d:gap(5)
         for i, l in ipairs(red) do
             if i == 1 then
-                d:row({{m = l}, tall.btn('red')}, {plain = l .. col(C.dim, tall.is('red') and '  [+]' or '  [-]'), action = {fold = 'red'}})
+                d:row({{m = l}, tall.btn('red')}, {plain = l .. col(C.dim, tall.is('red') and '  [+]' or '  [-]'), action = {fold = 'red'}, button_only = true})
             elseif not tall.is('red') then
                 d:line(l)
             end
@@ -3857,7 +3858,7 @@ windower.register_event('logout', function()
 end)
 
 -- Clicks on the main window (ui.lua finds what's under the mouse; dragging is its job too):
--- the header toggles minimized, a header button runs its command, a key item row in the
+-- the header's - / + toggles minimized, a header button runs its command, a key item row in the
 -- tall layout shows that key item's steps (click it again to go back to the NEXT one)
 hooks.main_click = function(a)
     if a == 'min' then
@@ -4008,7 +4009,7 @@ local function lights_render()
                {at = wname + wval + 26, m = col(C.dim, r.l.what)}},
               {plain = (LIGHT_COLOR[r.l.key] or '') .. pad(r.l.name, 12) .. '\\cr' .. r.val .. col(C.dim, '  ' .. r.l.what)})
     end
-    -- how to raise each one (click the heading to show or hide it)
+    -- how to raise each one (its + / - button shows or hides it)
     d:gap(4)
     if tall.head(d, col(C.head, 'HOW TO RAISE THEM'), 'lights_how', true) then
         d:line(col(C.dim, 'Every light: a red chest (Red Sturdy Pyxis) can give it'))
@@ -5131,7 +5132,7 @@ help.TOPICS = {
         {'show | hide | toggle', 'turn the window on or off'},
         {'min', 'minimize to the header (or click - in the header)'},
         {'lock | unlock', 'stop the windows being dragged, or allow it again'},
-        {'slim', 'minimize every card (click one to open it; one is open at a time)'},
+        {'slim', 'minimize every card (its + opens it; one is open at a time)'},
         {'where [always|farm|abyssea]', 'everywhere (default), or for Empyrean NM steps only their zones / any Abyssea zone'},
         {'zone [on|off]', 'only the NMs for the zone you are in'},
         {'compact [on|off]', 'hide what is under a step you already have'},
@@ -5750,7 +5751,7 @@ cmd_parts[3] = function(cmd, args, rest)
     -- //pf slim [on|off]: minimize every card (top row + what to do next), or open them all
     elseif cmd == 'slim' then
         tall.slim(true)
-        say('every card minimized (two lines each); click one to open it')
+        say('every card minimized (two lines each); a card\'s + opens it')
         render()
     -- //pf near [on|off|<seconds>]: the nearest conflux
     elseif cmd == 'near' then

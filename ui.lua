@@ -368,6 +368,7 @@ end
 --   {button = label, on = bool, action = a}
 --   {at = n}                           move to n pixels from the row's start
 -- opts: action (clicked), hover (highlight under the mouse), h (height), plain (fallback text)
+--       button_only (only the buttons click in nui; action is for the text-box line)
 function Doc:row(items, opts)
     opts = opts or {}
     -- Never shorter than one line of text, so lines can't run into each other
@@ -377,7 +378,11 @@ function Doc:row(items, opts)
         if it.h then h = max(h, math.ceil((it.px or 14) * 1.45)) end   -- caps, accents and descenders
         if it.button then h = max(h, ui.line_h + 2) end
     end
-    local r = {items = items, y = self.y, h = h, indent = self.indent, action = opts.action, hover = opts.hover}
+    -- button_only: in game windows only the row's buttons are clickable; the text-box version
+    -- (no buttons) still clicks the whole line
+    local bo = opts.button_only
+    local r = {items = items, y = self.y, h = h, indent = self.indent, action = (not bo) and opts.action or nil,
+               hover = (not bo) and opts.hover or nil}
     self.rows[#self.rows + 1] = r
     self.y = self.y + h + (opts.after or 0)
     -- the fallback's line
@@ -443,13 +448,14 @@ function Doc:box_end()
     self.open_box = nil
 end
 
--- The header row: markup on the left, buttons on the right; clicking the rest does `action`
+-- The header row: markup on the left, buttons on the right. Only the buttons click (the rest
+-- is for dragging); `action` is what clicking the text-box version's header line does.
 function Doc:header(left, buttons, action)
     local items = {{m = left}}
     for _, b in ipairs(buttons) do
         items[#items + 1] = {button = b.label, on = b.on, action = b.action, align = 'right'}
     end
-    return self:row(items, {action = action, after = 2})
+    return self:row(items, {action = action, after = 2, button_only = true})
 end
 
 -- Measure an item's width (markup items are laid out when drawn)
