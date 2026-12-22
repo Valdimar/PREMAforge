@@ -168,7 +168,7 @@ the same sounds as before.
 ### Lights, Atma and Procs
 
 Their buttons (**Atma**, **Procs**, **Lights**) are in the tracker's header **only while you're in an
-Abyssea zone**, next to **Menu** and **-**, and so is the **RED PROC** section at the bottom of the
+Abyssea zone**, next to **Menu**, and so is the **RED PROC** section at the bottom of the
 tracker. `//pf empy on` shows them everywhere; `//pf empy off` goes back to Abyssea only.
 
 The same content as EmpyBuilder's windows, each in its own game window with its name on the
@@ -351,7 +351,7 @@ If something's wrong or missing, the data is in `families.lua`, one block per we
 PREMAforge carries `nexus_client.lua`, so when **Nexus** (the manager for the nui addons) is loaded it
 reports in by itself: Nexus decides which window is drawn on top where two overlap (the lower one, so
 its frame title isn't covered), and its panel can show, hide, lock and unlock PREMAforge (`//pf show` / `hide` / `lock` / `unlock`). Every
-PREMAforge window counts (main, Lights, Atma, Procs, RoE Quests 4), and they move up or down together.
+PREMAforge window counts (main, the PREMA Forge bar, Lights, Atma, Procs, RoE Quests 4), and they move up or down together.
 Nothing is sent anywhere while Nexus isn't loaded. See Nexus's README.
 
 # Empyrean weapons in detail
