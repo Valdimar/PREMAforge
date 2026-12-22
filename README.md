@@ -21,7 +21,7 @@ own, and shows the step after it: what it needs, how many you have and where to 
 - **Step cards** for every non-Empyrean step: the big pile (Alexandrite, Beitetsu, Byne Bills,
   Pluton...) as a big count with a gauge, then a NEEDS box with each item, key item and note.
 
-**Author:** Valdimar @ Phoenix  **Version:** 6.7 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
+**Author:** Valdimar @ Phoenix  **Version:** 6.8 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
 
 ## Install
 
@@ -120,7 +120,7 @@ One card per weapon step, built to read at a glance:
   heading's right to minimize or open it, and it stays that way (also after a reload):
   - **Tracker:** each card (to two lines; one open at a time), and inside an open card the NEXT
     box, More info / KEY ITEMS, a step's NEEDS box, its **NOTES**, and the RED PROC helper. The
-    whole window minimizes to a small "PREMA Forge" bar with **-** in its corner.
+    whole window is hidden or shown with the **PREMA Forge** bar's button (below).
   - **Lights window:** the light list, HOW TO RAISE THEM (closed at first), and GOLD CHESTS HERE
     CAN GIVE YOU.
   - **Atma window:** the Atma list (the ABYSSITES section below it stays open), the Atmas you
@@ -150,9 +150,8 @@ Inside an open Empyrean card:
   NEXT starts on the best key item. The minimized card's line follows your pick too.
 - **Header:** the conflux you're nearest (`#2* 38y`) or how many weapons, your Abyssea time,
   and buttons: **Menu**; **ROE** (while a Prime weapon is on your list) opens the RoE Quests 4
-  window; **Atma**, **Procs** and **Lights** open those windows (green while open),
-  **-** minimizes to the header (**+** brings it back). The rest of the header is just for
-  dragging.
+  window; **Atma**, **Procs** and **Lights** open those windows (green while open). The rest of
+  the header is just for dragging. The **-** / **+** for the whole window is on the PREMA Forge bar.
 
 ### Weapon picker
 
@@ -232,10 +231,11 @@ spelling:
 
 Each character's list is kept in `addons/PREMAforge/data/<CharacterName>.xml`.
 
-**Where the window shows:** everywhere, all the time. Click **-** in the window's top-right corner
-to minimize it to a small **PREMA Forge** bar with just a **+** (which brings it back). The bar has
-its own spot: drag it out of the way and the window still opens where it was; both spots are saved, or `//pf hide` / `//pf show` to turn it
-off and on. If you'd rather keep it to Abyssea, `//pf where farm` shows it only in the zones with
+**Where the window shows:** everywhere, all the time. A small **PREMA Forge** bar is always there
+with it, just above the window at first, with one button: **-** while the big window is showing
+(click it to hide the window) and **+** while it's hidden (click it to bring the window back). The
+bar and the window each have their own spot: drag either one anywhere and both spots are saved.
+`//pf hide` / `//pf show` turns both off and on. If you'd rather keep it to Abyssea, `//pf where farm` shows it only in the zones with
 your Empyrean NMs (and `//pf where abyssea` in any Abyssea zone); steps from the other families
 still show anywhere. `//pf where always` goes back to the default.
 
@@ -828,7 +828,7 @@ mistyped command suggests the ones it might be (`//pf tim` → `timer, time`).
 | Command | Does |
 | --- | --- |
 | `show` / `hide` / `toggle` | Turn the window on or off |
-| `min` | Minimize to the header (or click **-** in the header) |
+| `min` | Hide or show the big window (same as the PREMA Forge bar's **-** / **+**) |
 | `lock` / `unlock` | Stop the windows being dragged, or allow it again (clicks and buttons still work) |
 | `slim` | Minimize every card (each shows its top row and one line of what to do next) |
 | `where [always\|farm\|abyssea]` | Everywhere (default), only the Empyrean NM zones, or any Abyssea zone |

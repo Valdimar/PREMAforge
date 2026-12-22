@@ -30,7 +30,7 @@ and the commands are split into three parts.
 -- Addon details Windower shows in //lua list, and the chat commands it answers to
 _addon.name     = 'PREMAforge'
 _addon.author   = 'Valdimar @ Phoenix'
-_addon.version  = '6.7'
+_addon.version  = '6.8'
 _addon.commands = {'pf', 'premaforge', 'prema'}
 
 -- Windower libraries: logger (chat helpers), config (XML settings files) and resources
@@ -77,7 +77,7 @@ import_old('shared_counts.xml')
 local defaults = {
     window = {
         pos     = {x = 720, y = 120},
-        min_pos = {x = -1, y = -1},   -- where the minimized bar sits (-1: where the window is)
+        min_pos = {x = -1, y = -1},   -- where the PREMA Forge bar sits (-1: just above the window)
     },
     tall_width   = 360,     -- the tall layout's content width in pixels
     window_scale = 'ui',    -- window size: ui (like the game's windows) | one (1:1 pixels) | '1.5x'
@@ -95,7 +95,7 @@ local defaults = {
     only_in_zone = false,   -- only show NMs for the Abyssea zone you're in
     announce     = true,    -- chat line on new key items and on reaching the goal
     red_alerts   = true,    -- RED!!! tags on key items that need a red proc
-    minimized    = false,   -- header strip only (the header's - / + toggles it)
+    minimized    = false,   -- the big window hidden (the PREMA Forge bar's - / + toggles it)
     locked       = false,   -- (5.3) //pf lock: the windows can't be dragged
     rescan       = 60,      -- full bag + key item search every N seconds
     show_in      = 'always', -- where the window appears: always | farm | abyssea
@@ -1224,17 +1224,25 @@ local main_win = ui.window{id = 1, z = 10, title = 'PREMAforge', pos = settings.
     on_click = function(a) if hooks.main_click then hooks.main_click(a) end end,
     on_move = function() save_settings() end}
 
--- The minimized bar has its own spot: drag it out of the way and the window still opens where it
--- was. The window uses (and dragging changes) window.pos open and window.min_pos minimized.
+-- (6.8) The PREMA Forge bar: its own small window, always there while the tracker is, with one
+-- button: - while the big window is showing, + while it's hidden. Its spot is window.min_pos,
+-- the big window's window.pos; drag either one anywhere.
+local bar_win = ui.window{id = 8, z = 11, title = 'PREMA Forge', pos = settings.window.min_pos,
+    on_click = function(a) if hooks.main_click then hooks.main_click(a) end end,
+    on_move = function() save_settings() end}
 local function place_main()
     local wp = settings.window
-    if settings.minimized then
-        if (tonumber(wp.min_pos.x) or -1) < 0 then wp.min_pos.x, wp.min_pos.y = wp.pos.x, wp.pos.y end
-        main_win.pos = wp.min_pos
-    else
-        main_win.pos = wp.pos
+    -- no spot yet (or the old one, the same as the window's, from when the bar replaced it): just
+    -- above the window, or beside it when there's no room above
+    local bx, by = tonumber(wp.min_pos.x) or -1, tonumber(wp.min_pos.y) or -1
+    if bx < 0 or (bx == tonumber(wp.pos.x) and by == tonumber(wp.pos.y)) then
+        local x, y = tonumber(wp.pos.x) or 0, tonumber(wp.pos.y) or 0
+        if y >= 36 then wp.min_pos.x, wp.min_pos.y = x, y - 34
+        else wp.min_pos.x, wp.min_pos.y = x + (tonumber(settings.tall_width) or 360) + 8, y end
     end
-    main_win:move(main_win.pos.x, main_win.pos.y)
+    main_win.pos, bar_win.pos = wp.pos, wp.min_pos
+    main_win:move(wp.pos.x, wp.pos.y)
+    bar_win:move(wp.min_pos.x, wp.min_pos.y)
 end
 place_main()
 -- (6.3) every saved window spot, for //pf scale to convert when the size changes
@@ -1333,10 +1341,11 @@ end
 
 -- Whether the main window is on screen right now
 local shown = false
--- Show or hide the main window (minimized: header only, drawn by render)
+-- Show or hide the tracker: the PREMA Forge bar always, the big window unless it's minimized
 local function set_visible(on)
     shown = on
-    main_win:show(on)
+    bar_win:show(on)
+    main_win:show(on and not settings.minimized)
 end
 
 -------------------------------------------------------------------------------
@@ -2441,9 +2450,7 @@ local function header_buttons()
         b[#b + 1] = {label = 'Procs',  on = settings.procs.visible,  action = {cmd = 'pf procs'}}
         b[#b + 1] = {label = 'Lights', on = settings.lights.visible, action = {cmd = 'pf lights'}}
     end
-    b[#b + 1] = {label = settings.minimized and '+' or '-', action = 'min'}
-    -- minimized: just the + (the bar says PREMA Forge)
-    if settings.minimized then return {b[#b]} end
+    -- (6.8: the - / + is on the PREMA Forge bar)
     return b
 end
 
@@ -2823,16 +2830,16 @@ local function render_tall()
     end
     local wcount = #selected_weapons()
     local W = math.max(260, tonumber(settings.tall_width) or 360)
-    -- minimized: a small bar, "PREMA Forge" and the +
-    if settings.minimized then
-        main_win.title = 'PREMA Forge'
-        -- wide enough for the frame's title (drawn 47 px in from the right) and the +
+    -- the PREMA Forge bar: - while the big window shows, + while it's minimized; wide enough
+    -- for the frame's title (drawn 47 px in from the right) and the button
+    do
         local d = ui.doc{width = math.max(96, ui.title_width('PREMA Forge') + 47 + 14 - 18)}
-        d:header('', header_buttons(), 'min')
-        main_win:render(d)
-        return
+        d:header('', {{label = settings.minimized and '+' or '-', action = 'min'}}, 'min')
+        bar_win:render(d)
+        bar_win:show(shown)
+        main_win:show(shown and not settings.minimized)
     end
-    main_win.title = 'PREMAforge'
+    if settings.minimized then return end
     local d = ui.doc{width = W}
     d:header(header_text(wcount, true), header_buttons(), 'min')
 
@@ -3858,12 +3865,11 @@ windower.register_event('logout', function()
 end)
 
 -- Clicks on the main window (ui.lua finds what's under the mouse; dragging is its job too):
--- the header's - / + toggles minimized, a header button runs its command, a key item row in the
+-- the PREMA Forge bar's - / + toggles minimized, a header button runs its command, a key item row in the
 -- tall layout shows that key item's steps (click it again to go back to the NEXT one)
 hooks.main_click = function(a)
     if a == 'min' then
         settings.minimized = not settings.minimized
-        place_main()
         save_settings()
         render()
     elseif type(a) == 'table' and a.cmd then
@@ -5130,7 +5136,7 @@ help.TOPICS = {
     }},
     {'window', 'The window', {
         {'show | hide | toggle', 'turn the window on or off'},
-        {'min', 'minimize to the header (or click - in the header)'},
+        {'min', 'hide or show the big window (or click - / + on the PREMA Forge bar)'},
         {'lock | unlock', 'stop the windows being dragged, or allow it again'},
         {'slim', 'minimize every card (its + opens it; one is open at a time)'},
         {'where [always|farm|abyssea]', 'everywhere (default), or for Empyrean NM steps only their zones / any Abyssea zone'},
@@ -5381,10 +5387,10 @@ cmd_parts[1] = function(cmd, args, rest)
     elseif cmd == 'lock' or cmd == 'unlock' then
         settings.locked = (cmd == 'lock'); ui.locked = settings.locked; save_settings()
         say(settings.locked and 'windows locked: they can\'t be dragged (//pf unlock)' or 'windows unlocked: drag them anywhere')
-    -- //pf min: minimize to the header, or restore
+    -- //pf min: hide the big window (the PREMA Forge bar stays), or show it
     elseif cmd == 'min' then
-        settings.minimized = onoff(args[1], settings.minimized); place_main(); save_settings(); set_visible(shown)
-        say(settings.minimized and 'window minimized' or 'window restored')
+        settings.minimized = onoff(args[1], settings.minimized); save_settings(); set_visible(shown); render()
+        say(settings.minimized and 'window hidden (+ on the PREMA Forge bar brings it back)' or 'window shown')
     -- On/off settings: compact steps, RED!!! tags, this zone's NMs only, chat announcements
     elseif cmd == 'compact' then settings.compact = onoff(args[1], settings.compact); say('compact ' .. (settings.compact and 'on' or 'off'))
     elseif cmd == 'red' then settings.red_alerts = onoff(args[1], settings.red_alerts); say('red proc alerts ' .. (settings.red_alerts and 'on' or 'off'))
