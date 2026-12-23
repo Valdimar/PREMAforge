@@ -30,7 +30,7 @@ and the commands are split into three parts.
 -- Addon details Windower shows in //lua list, and the chat commands it answers to
 _addon.name     = 'PREMAforge'
 _addon.author   = 'Valdimar @ Phoenix'
-_addon.version  = '6.8'
+_addon.version  = '6.9'
 _addon.commands = {'pf', 'premaforge', 'prema'}
 
 -- Windower libraries: logger (chat helpers), config (XML settings files) and resources
@@ -2629,14 +2629,9 @@ function tall.trade_lines(nm, ws)
     return short_l, lines
 end
 
-local function card_head(d, g, W)
-    local nm, ws = g.nm, g.ws or {}
-    local ck = 'card:' .. nm.key
-    local open = not tall.is(ck)
-    local names = {}
-    for i, w in ipairs(ws) do names[i] = w.name end
-    local label = ws[1] and stage_label(ws[1], stage_of(ws[1])) or (nm.stage or '')
-    -- progress: the main pile, or how many requirements are met
+-- A card's progress: the main pile, or how many requirements are met (also used by the
+-- PREMA Forge bar). Returns count, goal, unknown, and the trial's done / total / left.
+function tall.card_count(nm)
     local count, goal, unknown
     local tdone, ttotal, tleft = waiting.trial_progress(nm)
     if nm.task then
@@ -2646,6 +2641,18 @@ local function card_head(d, g, W)
     else
         count, goal = nm.count or 0, goal_of(nm)
     end
+    return count, goal, unknown, tdone, ttotal, tleft
+end
+
+local function card_head(d, g, W)
+    local nm, ws = g.nm, g.ws or {}
+    local ck = 'card:' .. nm.key
+    local open = not tall.is(ck)
+    local names = {}
+    for i, w in ipairs(ws) do names[i] = w.name end
+    local label = ws[1] and stage_label(ws[1], stage_of(ws[1])) or (nm.stage or '')
+    -- progress: the main pile, or how many requirements are met
+    local count, goal, unknown, tdone, ttotal, tleft = tall.card_count(nm)
     -- colour says status only: green ready, amber under way, grey not started / can't count
     local w1 = ws[1]
     local ready = tall.ready(nm, w1) or tall.trial_done(ws) ~= nil
@@ -2814,6 +2821,83 @@ local function render_task_card(d, g, W)
     tall.notes(d, nm, W)
 end
 
+-- (6.9) What the PREMA Forge bar says: the one thing that matters most right now, or nothing.
+--   1. under 5 minutes of Abyssea time (leaving means the 1-hour lockout)
+--   2. in Abyssea: a timed NM whose window is open (Kur up?), else the soonest one
+--      cooling down (Kur 3:12)
+--   3. under 10 minutes of Abyssea time
+--   4. READY steps: the weapon's name when it's one, else how many
+--   5. the open card's weapon and count (the top card when none is open)
+-- Returns the markup and the plain text.
+function tall.bar_text(groups)
+    local left = visit_left()
+    local function time_txt()
+        local t = left < 60 and (left .. 's') or (math.ceil(left / 60) .. 'm')
+        return col(C.dim, 'Time ') .. col(left <= 300 and C.bad or C.warn, t), 'Time ' .. t
+    end
+    if left and left > 0 and left <= 300 then return time_txt() end
+    local info = windower.ffxi.get_info() or {}
+    local z = info.zone and res.zones[info.zone]
+    if z and (z.en or z.english or ''):find('^Abyssea') and tall.TIMED then
+        local open_n, cool_n, cool_lo
+        for _, t in pairs(tall.TIMED) do
+            local st, lo = respawn_state(t.name, t.respawn)
+            if st == 'window' and (not open_n or t.name < open_n) then open_n = t.name end
+            if st == 'cooling' and (not cool_lo or lo < cool_lo) then cool_n, cool_lo = t.name, lo end
+        end
+        if open_n then return col(C.good, open_n .. ' up?'), open_n .. ' up?' end
+        if cool_n then
+            local t = ('%d:%02d'):format(math.floor(cool_lo / 60), cool_lo % 60)
+            return col(C.text, cool_n .. ' ') .. col(C.warn, t), cool_n .. ' ' .. t
+        end
+    end
+    if left and left > 0 and left <= 600 then return time_txt() end
+    groups = groups or {}
+    local ready = {}
+    for _, g in ipairs(groups) do
+        if not g.later and (tall.ready(g.nm, g.ws and g.ws[1]) or tall.trial_done(g.ws)) then ready[#ready + 1] = g end
+    end
+    if #ready == 1 then
+        local n = ready[1].ws and ready[1].ws[1] and ready[1].ws[1].name or ready[1].nm.name
+        return col(C.good, 'READY ') .. col(C.text, n), 'READY ' .. n
+    elseif #ready > 1 then
+        return col(C.good, #ready .. ' READY'), #ready .. ' READY'
+    end
+    local pick
+    for _, g in ipairs(groups) do
+        if not g.later and g.nm.key and not tall.is('card:' .. g.nm.key) then pick = g; break end
+    end
+    if not pick then for _, g in ipairs(groups) do if not g.later then pick = g; break end end end
+    if not pick then return '', '' end
+    local nm, w1 = pick.nm, pick.ws and pick.ws[1]
+    local name = w1 and w1.name or nm.name
+    if w1 and w1.waiting then
+        local t = 'in ' .. (waiting.left(w1.waiting) or 'a moment')
+        return col(C.text, name .. ' ') .. col(C.warn, t), name .. ' ' .. t
+    end
+    local count, goal, unknown, _, ttotal, tleft = tall.card_count(nm)
+    if goal and goal > 0 then
+        local c = count >= goal and C.good or (count > 0 and C.warn or C.dim)
+        local t = (unknown and '?' or short(count)) .. '/' .. short(goal)
+        return col(C.text, name .. ' ') .. col(c, t), name .. ' ' .. t
+    end
+    if tleft and not ttotal then return col(C.text, name .. ' ') .. col(C.warn, tleft .. ' left'), name .. ' ' .. tleft .. ' left' end
+    return col(C.text, name), name
+end
+
+-- Draw the PREMA Forge bar: its text, and - while the big window shows, + while it's hidden.
+-- Wide enough for the frame's title (drawn 47 px in from the right) and the button; it grows
+-- to fit longer text. groups: from the last render (the once-a-second refresh reuses them).
+function tall.draw_bar(groups)
+    if groups then tall.bar_groups = groups end
+    local m, plain = tall.bar_text(tall.bar_groups)
+    tall.bar_said = plain
+    local d = ui.doc{width = math.max(96, ui.title_width('PREMA Forge') + 47 + 14 - 18)}
+    d:header(m, {{label = settings.minimized and '+' or '-', action = 'min'}}, 'min')
+    bar_win:render(d)
+    bar_win:show(shown)
+end
+
 -- Draw the tall layout: one card per NM with its item's icon, the count in the
 -- game's serif and a gauge, the NEXT step in a box, then the key items (click one
 -- for its steps)
@@ -2832,13 +2916,8 @@ local function render_tall()
     local W = math.max(260, tonumber(settings.tall_width) or 360)
     -- the PREMA Forge bar: - while the big window shows, + while it's minimized; wide enough
     -- for the frame's title (drawn 47 px in from the right) and the button
-    do
-        local d = ui.doc{width = math.max(96, ui.title_width('PREMA Forge') + 47 + 14 - 18)}
-        d:header('', {{label = settings.minimized and '+' or '-', action = 'min'}}, 'min')
-        bar_win:render(d)
-        bar_win:show(shown)
-        main_win:show(shown and not settings.minimized)
-    end
+    tall.draw_bar(groups)
+    main_win:show(shown and not settings.minimized)
     if settings.minimized then return end
     local d = ui.doc{width = W}
     d:header(header_text(wcount, true), header_buttons(), 'min')
@@ -3271,6 +3350,7 @@ for _, key in ipairs(NM_ORDER) do
     end
     for _, k in ipairs(nm.kids) do walk(k) end
 end
+tall.TIMED = TIMED   -- (for the PREMA Forge bar, drawn by code above this)
 
 -- Something died: start a timed NM's respawn timer, and count stage NM kills.
 -- Both the game's defeat event and the chat line can report the same kill, so
@@ -4138,6 +4218,11 @@ windower.register_event('prerender', function()
     local wall = os.time()
     if wall == tick_wall then return end
     tick_wall = wall
+    -- the PREMA Forge bar's countdowns (only redrawn when its text changes)
+    if tall.bar_groups and tall.bar_text then
+        local _, plain = tall.bar_text(tall.bar_groups)
+        if plain ~= tall.bar_said then tall.draw_bar() end
+    end
 
     -- Respawn alerts: soon_min minutes before the window, when it opens, when it's passed
     for name, t in pairs(TIMED) do

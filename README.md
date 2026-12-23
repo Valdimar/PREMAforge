@@ -21,7 +21,7 @@ own, and shows the step after it: what it needs, how many you have and where to 
 - **Step cards** for every non-Empyrean step: the big pile (Alexandrite, Beitetsu, Byne Bills,
   Pluton...) as a big count with a gauge, then a NEEDS box with each item, key item and note.
 
-**Author:** Valdimar @ Phoenix  **Version:** 6.8 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
+**Author:** Valdimar @ Phoenix  **Version:** 6.9 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
 
 ## Install
 
@@ -235,7 +235,21 @@ Each character's list is kept in `addons/PREMAforge/data/<CharacterName>.xml`.
 with it, just above the window at first, with one button: **-** while the big window is showing
 (click it to hide the window) and **+** while it's hidden (click it to bring the window back). The
 bar and the window each have their own spot: drag either one anywhere and both spots are saved.
-`//pf hide` / `//pf show` turns both off and on. If you'd rather keep it to Abyssea, `//pf where farm` shows it only in the zones with
+`//pf hide` / `//pf show` turns both off and on.
+
+**What the bar says:** the one thing that matters most right now, so you can keep the big window
+hidden and still see it. It updates every second and grows to fit:
+
+| Shows | When |
+| --- | --- |
+| `Time 4m` (red) | under 5 minutes of Abyssea time: leaving now means the 1-hour lockout |
+| `Kur up?` (green) | in Abyssea, a timed NM's respawn window is open |
+| `Kur 3:12` | in Abyssea, the timed NM that can respawn soonest, counting down to its window |
+| `Time 8m` (amber) | under 10 minutes of Abyssea time |
+| `READY Liberator` / `2 READY` (green) | a weapon step has everything it needs |
+| `Redemption 22/50` | otherwise, the open card's weapon and count (the top card when none is open) |
+
+With no weapon picked and nothing else to say, it's empty. If you'd rather keep it to Abyssea, `//pf where farm` shows it only in the zones with
 your Empyrean NMs (and `//pf where abyssea` in any Abyssea zone); steps from the other families
 still show anywhere. `//pf where always` goes back to the default.
 
