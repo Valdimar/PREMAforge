@@ -30,7 +30,7 @@ and the commands are split into three parts.
 -- Addon details Windower shows in //lua list, and the chat commands it answers to
 _addon.name     = 'PREMAforge'
 _addon.author   = 'Valdimar @ Phoenix'
-_addon.version  = '7.0'
+_addon.version  = '7.1'
 _addon.commands = {'pf', 'premaforge', 'prema'}
 
 -- Windower libraries: logger (chat helpers), config (XML settings files) and resources
@@ -2821,48 +2821,12 @@ local function render_task_card(d, g, W)
     tall.notes(d, nm, W)
 end
 
--- (6.9) What the PREMA Forge bar says: the one thing that matters most right now, or nothing.
---   1. under 5 minutes of Abyssea time (leaving means the 1-hour lockout)
---   2. in Abyssea: a timed NM whose window is open (Kur up?), else the soonest one
---      cooling down (Kur 3:12)
---   3. under 10 minutes of Abyssea time
---   4. READY steps: the weapon's name when it's one, else how many
---   5. the open card's weapon and count (the top card when none is open)
--- Returns the markup and the plain text.
+-- (7.1) What the PREMA Forge bar says: how much is left on the open card (the top card when
+-- none is open): "28 to go" for a pile, "2 items to go" for a step's list of requirements,
+-- "2 objectives to go" for a Magian trial. Green "0 to go" once it's all there; empty with no
+-- weapons. Returns the markup and the plain text.
 function tall.bar_text(groups)
-    local left = visit_left()
-    local function time_txt()
-        local t = left < 60 and (left .. 's') or (math.ceil(left / 60) .. 'm')
-        return col(C.dim, 'Time ') .. col(left <= 300 and C.bad or C.warn, t), 'Time ' .. t
-    end
-    if left and left > 0 and left <= 300 then return time_txt() end
-    local info = windower.ffxi.get_info() or {}
-    local z = info.zone and res.zones[info.zone]
-    if z and (z.en or z.english or ''):find('^Abyssea') and tall.TIMED then
-        local open_n, cool_n, cool_lo
-        for _, t in pairs(tall.TIMED) do
-            local st, lo = respawn_state(t.name, t.respawn)
-            if st == 'window' and (not open_n or t.name < open_n) then open_n = t.name end
-            if st == 'cooling' and (not cool_lo or lo < cool_lo) then cool_n, cool_lo = t.name, lo end
-        end
-        if open_n then return col(C.good, open_n .. ' up?'), open_n .. ' up?' end
-        if cool_n then
-            local t = ('%d:%02d'):format(math.floor(cool_lo / 60), cool_lo % 60)
-            return col(C.text, cool_n .. ' ') .. col(C.warn, t), cool_n .. ' ' .. t
-        end
-    end
-    if left and left > 0 and left <= 600 then return time_txt() end
     groups = groups or {}
-    local ready = {}
-    for _, g in ipairs(groups) do
-        if not g.later and (tall.ready(g.nm, g.ws and g.ws[1]) or tall.trial_done(g.ws)) then ready[#ready + 1] = g end
-    end
-    if #ready == 1 then
-        local n = ready[1].ws and ready[1].ws[1] and ready[1].ws[1].name or ready[1].nm.name
-        return col(C.good, 'READY ') .. col(C.text, n), 'READY ' .. n
-    elseif #ready > 1 then
-        return col(C.good, #ready .. ' READY'), #ready .. ' READY'
-    end
     local pick
     for _, g in ipairs(groups) do
         if not g.later and g.nm.key and not tall.is('card:' .. g.nm.key) then pick = g; break end
@@ -2870,19 +2834,23 @@ function tall.bar_text(groups)
     if not pick then for _, g in ipairs(groups) do if not g.later then pick = g; break end end end
     if not pick then return '', '' end
     local nm, w1 = pick.nm, pick.ws and pick.ws[1]
-    local name = w1 and w1.name or nm.name
     if w1 and w1.waiting then
-        local t = 'in ' .. (waiting.left(w1.waiting) or 'a moment')
-        return col(C.text, name .. ' ') .. col(C.warn, t), name .. ' ' .. t
+        local t = 'ready in ' .. (waiting.left(w1.waiting) or 'a moment')
+        return col(C.warn, t), t
     end
-    local count, goal, unknown, _, ttotal, tleft = tall.card_count(nm)
+    local count, goal, unknown, tdone, ttotal, tleft = tall.card_count(nm)
+    local what = ''
+    if nm.task and not (nm.main and (nm.main.n or 1) > 1) then
+        what = ttotal and ' objectives' or ' items'
+    end
     if goal and goal > 0 then
-        local c = count >= goal and C.good or (count > 0 and C.warn or C.dim)
-        local t = (unknown and '?' or short(count)) .. '/' .. short(goal)
-        return col(C.text, name .. ' ') .. col(c, t), name .. ' ' .. t
+        local left = math.max(0, goal - (count or 0))
+        if what ~= '' and left == 1 then what = what:sub(1, -2) end
+        local t = (unknown and '?' or short(left)) .. what .. ' to go'
+        return col(left == 0 and not unknown and C.good or C.warn, t), t
     end
-    if tleft and not ttotal then return col(C.text, name .. ' ') .. col(C.warn, tleft .. ' left'), name .. ' ' .. tleft .. ' left' end
-    return col(C.text, name), name
+    if tleft then local t = tleft .. (tleft == 1 and ' objective' or ' objectives') .. ' to go'; return col(C.warn, t), t end
+    return '', ''
 end
 
 -- Draw the PREMA Forge bar: its text, and - while the big window shows, + while it's hidden.
@@ -3351,7 +3319,7 @@ for _, key in ipairs(NM_ORDER) do
     end
     for _, k in ipairs(nm.kids) do walk(k) end
 end
-tall.TIMED = TIMED   -- (for the PREMA Forge bar, drawn by code above this)
+tall.TIMED = TIMED
 
 -- Something died: start a timed NM's respawn timer, and count stage NM kills.
 -- Both the game's defeat event and the chat line can report the same kill, so

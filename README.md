@@ -21,7 +21,7 @@ own, and shows the step after it: what it needs, how many you have and where to 
 - **Step cards** for every non-Empyrean step: the big pile (Alexandrite, Beitetsu, Byne Bills,
   Pluton...) as a big count with a gauge, then a NEEDS box with each item, key item and note.
 
-**Author:** Valdimar @ Phoenix  **Version:** 7.0 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
+**Author:** Valdimar @ Phoenix  **Version:** 7.1 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
 
 ## Install
 
@@ -239,19 +239,16 @@ bar and the window each have their own spot: drag either one anywhere and both s
 your Empyrean NMs (and `//pf where abyssea` in any Abyssea zone); steps from the other families
 still show anywhere. `//pf where always` goes back to the default.
 
-**What the bar says:** the one thing that matters most right now, so you can keep the big window
-hidden and still see it. It updates every second and grows to fit:
+**What the bar says:** how much is left on the open card (the top card when none is open), so you
+can keep the big window hidden and still see it:
 
-| Shows | When |
-| --- | --- |
-| `Time 4m` (red) | under 5 minutes of Abyssea time: leaving now means the 1-hour lockout |
-| `Kur up?` (green) | in Abyssea, a timed NM's respawn window is open |
-| `Kur 3:12` | in Abyssea, the timed NM that can respawn soonest, counting down to its window |
-| `Time 8m` (amber) | under 10 minutes of Abyssea time |
-| `READY Liberator` / `2 READY` (green) | a weapon step has everything it needs |
-| `Redemption 22/50` | otherwise, the open card's weapon and count (the top card when none is open) |
+- `28 to go`: a pile (NM drops, Byne Bills, Gallimaufry, Beitetsu...), shortened for big numbers
+  (`724K to go`)
+- `2 items to go`: a step with a list of requirements
+- `2 objectives to go`: a Magian trial
+- `0 to go` in green once it's all there; `ready in 1h 52m` while Switchstix has your weapon
 
-With no weapon picked and nothing else to say, it's empty.
+With no weapon picked it's empty.
 
 ## Steps for the other families
 
