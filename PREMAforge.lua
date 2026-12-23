@@ -30,7 +30,7 @@ and the commands are split into three parts.
 -- Addon details Windower shows in //lua list, and the chat commands it answers to
 _addon.name     = 'PREMAforge'
 _addon.author   = 'Valdimar @ Phoenix'
-_addon.version  = '6.9'
+_addon.version  = '7.0'
 _addon.commands = {'pf', 'premaforge', 'prema'}
 
 -- Windower libraries: logger (chat helpers), config (XML settings files) and resources
@@ -2893,7 +2893,8 @@ function tall.draw_bar(groups)
     local m, plain = tall.bar_text(tall.bar_groups)
     tall.bar_said = plain
     local d = ui.doc{width = math.max(96, ui.title_width('PREMA Forge') + 47 + 14 - 18)}
-    d:header(m, {{label = settings.minimized and '+' or '-', action = 'min'}}, 'min')
+    -- the same width for - and + (they differ by a pixel or two), so clicking doesn't resize the bar
+    d:header(m, {{label = settings.minimized and '+' or '-', action = 'min', w = 24}}, 'min')
     bar_win:render(d)
     bar_win:show(shown)
 end
@@ -4819,6 +4820,8 @@ do
     local pages = math.ceil(#FOES / PER)
     local BY_NUM = {}
     for i, f in ipairs(FOES) do BY_NUM[f[1]] = i end
+    -- the game's completion flag for each foe (0x112), shown as a "?" by a foe not ticked
+    tall.roe_flags = tall.roe_flags or {}
 
     -- Which you've done this month, per character: "IX=<epoch>,...", from the game's
     -- "You have completed the following Records of Eminence objective: Peculiar Foes IX (M)."
@@ -4894,8 +4897,12 @@ do
             local mark = when and col(C.good, '[x] ') or col(C.dim, '[ ] ')
             d:line(mark .. (at and col(C.pop, '> ') or '') .. col(when and C.dim or (at and C.good or C.nm), 'Peculiar Foes ' .. f[1])
                 .. col(C.dim, ' - ') .. col(when and C.dim or C.text, f[2])
-                .. (when and col(C.good, '  done ' .. os.date('%b %d', when)) or ''))
+                .. (when and col(C.good, '  done ' .. os.date('%b %d', when)) or '')
+                .. ((not when and tall.roe_flags[f[1]]) and col(C.warn, '  ?') or ''))
             if not when then
+                if tall.roe_flags[f[1]] then
+                    d:line('    ' .. col(C.warn, '? the game says completed, maybe an earlier month: ') .. col(C.dim, '//pf roe4 done ' .. f[1]))
+                end
                 d:line('    ' .. col(C.head, f[3] .. ' ' .. f[4]) .. (at and col(C.good, '  you are here') or ''))
                 for _, part in ipairs(wrap(f[5], 380 - 34)) do d:line('    ' .. col(C.pop, part)) end
                 if f[7] then
@@ -4987,6 +4994,11 @@ do
     -- their own shared file (6.5; settings are per character now). Ones learned before 6.5 sit in
     -- the character's settings.roe.ids and are moved over the first time they're needed.
     local roe_file = config.load('data/roe_ids.xml', {ids = ''})
+    -- (7.0) The 15 objective numbers, built in: Peculiar Foes I-XV are objectives 3789-3803 (the same in
+    -- the PeculiarFoes and MogStocker addons). Kills from before PREMAforge watched are then known too,
+    -- and nothing has to be learned. Learned numbers are still read, but these win.
+    local BUILTIN = {}
+    for i, f in ipairs(FOES) do BUILTIN[f[1]] = 3788 + i end
     local function ids()
         local t = {}
         for k, v in tostring(roe_file.ids or ''):gmatch('([IVX]+)=(%d+)') do t[k] = tonumber(v) end
@@ -5001,6 +5013,7 @@ do
             roe_file.ids = table.concat(parts, ',')
             config.save(roe_file, 'all')
         end
+        for k, v in pairs(BUILTIN) do t[k] = v end
         return t
     end
     -- 0x111: the objectives you have set, 30 slots of (12-bit id, 20-bit progress)
@@ -5056,8 +5069,11 @@ do
                 if math.floor(qid / 1024) == order then
                     local i = qid % 1024
                     local done = math.floor(data:byte(5 + math.floor(i / 8)) / 2 ^ (i % 8)) % 2 == 1
-                    if done and not t[num] then t[num] = os.time(); changed = true
-                    elseif not done and t[num] then t[num] = nil; changed = true end
+                    -- (7.0) This flag may mean "ever completed", not "this month" (the PeculiarFoes
+                    -- addon found it does), so it never ticks a foe; it only shows a "?" by it. A clear
+                    -- flag does mean not done, so that still unticks.
+                    if (tall.roe_flags[num] or false) ~= done then tall.roe_flags[num] = done; changed = true end
+                    if not done and t[num] then t[num] = nil; changed = true end
                 end
             end
             if changed then done_save(t); if shown then render() end end

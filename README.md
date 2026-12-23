@@ -21,7 +21,7 @@ own, and shows the step after it: what it needs, how many you have and where to 
 - **Step cards** for every non-Empyrean step: the big pile (Alexandrite, Beitetsu, Byne Bills,
   Pluton...) as a big count with a gauge, then a NEEDS box with each item, key item and note.
 
-**Author:** Valdimar @ Phoenix  **Version:** 6.9 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
+**Author:** Valdimar @ Phoenix  **Version:** 7.0 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
 
 ## Install
 
@@ -681,14 +681,20 @@ is ticked the window closes itself and chat says so; `//pf roe4` opens it again.
 character.
 
 **The monthly reset.** The objectives reset with the monthly version update (around the 10th, a
-different day each month), not on a calendar date. The game sends which objectives you've completed
-when you log in (packet 0x112) and which you have set (0x111), but it only knows them by number.
-PREMAforge learns each foe's number the first time you complete it after this version (it drops out
-of your set objectives at that moment) and keeps them in `data/roe_ids.xml`, shared by all your
-characters, since the numbers are the same for everyone. From then on the
-game's data ticks and unticks that foe, so after the version update it shows as not done by
-itself, and setting the objective again unticks it too. Until a foe's number is learned, its tick
-lapses after 31 days, and `//pf roe4 reset` clears them all; `//pf roe4 done IX` / `//pf roe4 undo IX` set one by hand (a plain number works too: `//pf roe4 done 9`).
+different day each month), not on the 1st: a foe killed before this month's update needs killing
+again. The game knows objectives by number, and Peculiar Foes I-XV are 3789-3803 (built in, the same
+numbers the PeculiarFoes and MogStocker addons use). It sends:
+
+- **Your set objectives** (packet 0x111): a foe whose objective is set isn't done this cycle (once
+  it's done you can't set it again until the update), so setting one unticks it.
+- **Your completed objectives** (packet 0x112, on zoning and login): this may mean *ever*
+  completed rather than *this cycle*, so it never ticks a foe by itself. A foe it calls completed
+  that isn't ticked gets an amber **?** and a hint: if you did kill it since the last update (say,
+  before PREMAforge was watching), `//pf roe4 done I` ticks it. When it says a foe isn't
+  completed, the tick goes.
+
+`//pf roe4 done IX` / `//pf roe4 undo IX` set one by hand (a plain number works too: `//pf roe4
+done 9`), and `//pf roe4 reset` clears them all. A tick also lapses after 31 days.
 
 The window can be dragged and remembers where; the page is saved too. Set each objective (RoE >
 Other > Quests 4) before you pop the foe; they're unlocked at Elijah in Upper Jeuno as you clear
@@ -912,8 +918,7 @@ The first time each character logs in on this version, it starts from what the o
 is lost. `settings.xml` isn't changed or used after that; you can delete it once all your
 characters have logged in.
 
-Shared by all characters on purpose: the RoE Quests 4 objective numbers (`data/roe_ids.xml`), the
-??? marks (`data/marks.xml`) and the counts your other characters hold
+Shared by all characters on purpose: the ??? marks (`data/marks.xml`) and the counts your other characters hold
 (`data/shared_counts.xml`). Each character's weapons, stages, kill log and currency readings are in
 `addons/PREMAforge/data/<CharacterName>.xml`.
 

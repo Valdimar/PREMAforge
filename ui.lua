@@ -453,7 +453,7 @@ end
 function Doc:header(left, buttons, action)
     local items = {{m = left}}
     for _, b in ipairs(buttons) do
-        items[#items + 1] = {button = b.label, on = b.on, action = b.action, align = 'right'}
+        items[#items + 1] = {button = b.label, on = b.on, action = b.action, align = 'right', w = b.w}
     end
     return self:row(items, {action = action, after = 2, button_only = true})
 end
@@ -465,7 +465,7 @@ local function item_w(it)
     if it.gauge then return it.w or 80 end
     if it.h then return max(math.ceil(hw(clean(it.h), it.px or 14)) + 4, it.w or 0) end
     if it.mark then return it.size or 8 end
-    if it.button then return tw(clean(it.button)) + 14 end
+    if it.button then return max(tw(clean(it.button)) + 14, it.w or 0) end   -- w: a fixed width (- and + match)
     return 0
 end
 
