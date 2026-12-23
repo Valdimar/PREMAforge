@@ -376,7 +376,7 @@ function Doc:row(items, opts)
     for _, it in ipairs(items) do
         if it.icon then h = max(h, (it.size or 16) + 1) end
         if it.h then h = max(h, math.ceil((it.px or 14) * 1.45)) end   -- caps, accents and descenders
-        if it.button then h = max(h, ui.line_h + 2) end
+        if it.button then h = max(h, it.bh or (ui.line_h + 2)) end
     end
     -- button_only: in game windows only the row's buttons are clickable; the text-box version
     -- (no buttons) still clicks the whole line
@@ -453,7 +453,7 @@ end
 function Doc:header(left, buttons, action)
     local items = {{m = left}}
     for _, b in ipairs(buttons) do
-        items[#items + 1] = {button = b.label, on = b.on, action = b.action, align = 'right', w = b.w}
+        items[#items + 1] = {button = b.label, on = b.on, action = b.action, align = 'right', w = b.w, bh = b.bh}
     end
     return self:row(items, {action = action, after = 2, button_only = true})
 end
@@ -544,14 +544,19 @@ function Doc:build(has_title)
                 local my = y + floor((h - s) / 2)
                 add('R', px(ix), px(my), px(ix + s), px(my + s), hex(it.mark))
             elseif it.button then
+                -- bh: a fixed height, centred in the row (the + / - buttons are all one size,
+                -- whatever row they're on); otherwise the row's height
                 local by0, by1 = y + 1, y + h - 1
+                if it.bh then by0 = y + floor((h - it.bh) / 2); by1 = by0 + it.bh end
                 add('R', px(ix), px(by0), px(ix + w), px(by1), hex({130, 150, 190}, 210))
                 add('R', px(ix + 1), px(by0 + 1), px(ix + w - 1), px(by1 - 1),
                     it.on and '3C8255D0' or '2D374BC8')
-                add('T', px(ix + 7), px(y + floor((h - ui.line_h) / 2)), it.on and 'F0F0F0FF' or 'B4BCC8FF', clean(it.button))
+                -- the label centred in the button (a fixed-width one is wider than its label)
+                local lx = ix + floor((w - tw(clean(it.button))) / 2)
+                add('T', px(lx), px(y + floor((h - ui.line_h) / 2)), it.on and 'F0F0F0FF' or 'B4BCC8FF', clean(it.button))
                 if it.action then
                     hits[#hits + 1] = {x0 = ix, y0 = by0, x1 = ix + w, y1 = by1, action = it.action, button = true, hover = true,
-                                       label = clean(it.button), ty = y + floor((h - ui.line_h) / 2), on = it.on}
+                                       label = clean(it.button), lx = lx, ty = y + floor((h - ui.line_h) / 2), on = it.on}
                 end
             end
             if not placed[i] then cx = cx + w + 6 end
@@ -643,7 +648,7 @@ function Win:send()
             parts[#parts + 1] = concat({'R', px(hv.x0 + 1), px(hv.y0 + 1), px(hv.x1 - 1), px(hv.y1 - 1),
                 hv.on and '4FA46EF0' or '4A6496F0'}, '\t')
             if hv.label then
-                parts[#parts + 1] = concat({'T', px(hv.x0 + 7), px(hv.ty), 'FFFFFFFF', hv.label}, '\t')
+                parts[#parts + 1] = concat({'T', px(hv.lx or (hv.x0 + 7)), px(hv.ty), 'FFFFFFFF', hv.label}, '\t')
             end
         end
         local text = concat(parts, '\n')
