@@ -30,7 +30,7 @@ and the commands are split into three parts.
 -- Addon details Windower shows in //lua list, and the chat commands it answers to
 _addon.name     = 'PREMAforge'
 _addon.author   = 'Valdimar @ Phoenix'
-_addon.version  = '7.2'
+_addon.version  = '7.3'
 _addon.commands = {'pf', 'premaforge', 'prema'}
 
 -- Windower libraries: logger (chat helpers), config (XML settings files) and resources
@@ -1550,6 +1550,12 @@ function waiting.left(at)
     return ('%dh %dm'):format(math.floor(sec / 3600), math.ceil((sec % 3600) / 60))
 end
 
+-- (7.3) A weapon leaves your bags for a moment when you trade it to upgrade it (the Magian Moogle
+-- takes it, then hands back the next one). For this long after its best form was last seen, a
+-- lower one (or none) doesn't move it back: weapon name -> {i = form index, at = os.time()}
+local HOLD_SEC = 180
+local last_best = {}
+
 local function detect_stages(have, kis)
     local wait = waiting.all()
     local cleared = false
@@ -1562,6 +1568,15 @@ local function detect_stages(have, kis)
             if not own then for id in pairs(f.kiset or {}) do if kis and kis[id] then own = true break end end end
             if own then best = i end
         end
+        -- just traded away (see HOLD_SEC): stay on the form it was, unless a better one turns up
+        local lb, tnow = last_best[w.name], os.time()
+        w.held_away = nil
+        if lb and (best or 0) < lb.i and tnow - lb.at < HOLD_SEC then
+            best, w.held_away = lb.i, true
+        else
+            last_best[w.name] = best and {i = best, at = tnow} or nil
+        end
+        if best and not w.held_away then last_best[w.name].at = tnow end
         w.owned_form = best and w.forms[best].key or nil
         -- the copy you hold of that form: its item id, whether it's in your inventory, its trial
         w.held_id, w.held_inv, w.trial, w.trial_done = nil, false, nil, nil
@@ -3194,11 +3209,15 @@ local function refresh()
         for _, w in ipairs(selected_weapons()) do
             local st, manual = stage_of(w)
             if not manual and stage_was[w.name] and st ~= stage_was[w.name] then
+                -- (7.3) up, or (once the weapon's really gone, see HOLD_SEC) back down
+                local function rank(k) return k == 'done' and math.huge or (w.step_by[k] and stage_rank(w.step_by[k].label)) or 0 end
+                local nm = st ~= 'done' and NMS[w.nm[st]]
                 if st == 'done' then
                     say(('%s is complete'):format(w.name))
-                else
-                    local nm = NMS[w.nm[st]]
+                elseif rank(st) > rank(stage_was[w.name]) then
                     say(('%s moved up: next is %s, %s (%s)'):format(w.name, stage_label(w, st), step_summary(nm), source_of(nm)))
+                else
+                    say(('%s: the weapon isn\'t in your bags any more, so it\'s back to %s, %s'):format(w.name, stage_label(w, st), step_summary(nm)))
                 end
             end
         end

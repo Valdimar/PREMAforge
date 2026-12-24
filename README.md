@@ -21,7 +21,7 @@ own, and shows the step after it: what it needs, how many you have and where to 
 - **Step cards** for every non-Empyrean step: the big pile (Alexandrite, Beitetsu, Byne Bills,
   Pluton...) as a big count with a gauge, then a NEEDS box with each item, key item and note.
 
-**Author:** Valdimar @ Phoenix  **Version:** 7.2 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
+**Author:** Valdimar @ Phoenix  **Version:** 7.3 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
 
 ## Install
 
@@ -410,6 +410,11 @@ chat says so (`Redemption is Lv80 now: next is 50 Ulhuadshi's Fang from Ulhuadsh
   weapon off to set every weapon. `//pf stage auto` goes back to reading your bags. A stage
   set by hand clears itself once your bags show you're past it.
 - `//pf next redemption` moves a weapon to its next stage, e.g. right after you trade.
+- **Trading the weapon in:** when you hand it to the Magian Moogle (or anyone) to upgrade it, it
+  leaves your bags for a moment. For 3 minutes after the weapon was last seen, PREMAforge keeps it
+  on the stage it was on instead of going back to the start, and moves it up as soon as the new
+  one is in your bags (`Rhongomiant moved up: next is Lv90 ...`). Only if it's still gone after 3
+  minutes does it go back, and chat says so (`the weapon isn't in your bags any more`).
 - `//pf full` turns on the **full build** view: besides the stage you're on, the window also
   lists the NMs still ahead for each weapon, marked `LATER`, with just their item count. Handy
   for picking up Lv85/Lv90 items early. `//pf full off` goes back.
