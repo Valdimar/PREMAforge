@@ -21,7 +21,7 @@ own, and shows the step after it: what it needs, how many you have and where to 
 - **Step cards** for every non-Empyrean step: the big pile (Alexandrite, Beitetsu, Byne Bills,
   Pluton...) as a big count with a gauge, then a NEEDS box with each item, key item and note.
 
-**Author:** Valdimar @ Phoenix  **Version:** 7.4 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
+**Author:** Valdimar @ Phoenix  **Version:** 7.5 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
 
 ## Install
 
@@ -74,7 +74,7 @@ On Linux or WSL: `sudo apt install g++-mingw-w64-i686`, then `sh plugin/build.sh
   mouse (**-** / **+**, Menu, Atma...) gets a lighter fill.
 - **Buttons are drawn the way Nexus draws them**, so they look the same across the nui addons: the
   same border, fill and label colours, the label 7 pixels in, and the same lighter fill on hover.
-  Every **+** / **-** is one size, as wide as the wider of the two signs plus 14 and 19 tall, on a
+  Every **+** / **-** is one size, as wide as the wider of the two signs plus 14 and 17 tall (like Nexus's bar button and the Menu button), on a
   card, a heading, the NEXT box or the PREMA Forge bar, open or minimized, so nothing shifts when
   you click one.
 - **Size:** by default the windows are drawn at the game's UI scale, so on a 4K screen with a

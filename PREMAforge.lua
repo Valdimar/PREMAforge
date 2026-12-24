@@ -30,7 +30,7 @@ and the commands are split into three parts.
 -- Addon details Windower shows in //lua list, and the chat commands it answers to
 _addon.name     = 'PREMAforge'
 _addon.author   = 'Valdimar @ Phoenix'
-_addon.version  = '7.4'
+_addon.version  = '7.5'
 _addon.commands = {'pf', 'premaforge', 'prema'}
 
 -- Windower libraries: logger (chat helpers), config (XML settings files) and resources
@@ -1656,9 +1656,10 @@ local function first_id(ids)
 end
 
 -- The small + / - at the right of a heading (the whole heading is what you click)
--- (7.4) Every + / - button is drawn like Nexus's: as wide as the wider of - and +, plus 14, and
--- 19 tall, on any row (a card's, a heading's, the NEXT box's, the bar)
-tall.BTN_PAIR, tall.BTN_H = {'+', '-'}, 19
+-- (7.4) Every + / - button is drawn like Nexus's bar button: as wide as the wider of - and +, plus
+-- 14, and (7.5) 17 tall, the same as Nexus's bar and PREMAforge's Menu / Atma buttons, on any row
+-- (a card's, a heading's, the NEXT box's, the bar)
+tall.BTN_PAIR, tall.BTN_H = {'+', '-'}, 17
 -- The + / - button that minimizes or opens a section (the only thing that does: 6.7)
 function tall.btn(key, open)
     if open == nil then open = not tall.is(key) end
