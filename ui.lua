@@ -453,7 +453,7 @@ end
 function Doc:header(left, buttons, action)
     local items = {{m = left}}
     for _, b in ipairs(buttons) do
-        items[#items + 1] = {button = b.label, on = b.on, action = b.action, align = 'right', w = b.w, bh = b.bh}
+        items[#items + 1] = {button = b.label, on = b.on, action = b.action, align = 'right', w = b.w, bh = b.bh, pair = b.pair}
     end
     return self:row(items, {action = action, after = 2, button_only = true})
 end
@@ -465,7 +465,13 @@ local function item_w(it)
     if it.gauge then return it.w or 80 end
     if it.h then return max(math.ceil(hw(clean(it.h), it.px or 14)) + 4, it.w or 0) end
     if it.mark then return it.size or 8 end
-    if it.button then return max(tw(clean(it.button)) + 14, it.w or 0) end   -- w: a fixed width (- and + match)
+    -- pair: the button can show either of two labels (- / +) and is as wide as the wider one, plus
+    -- 14, as Nexus draws its - / + (7.4); w: a fixed width
+    if it.button then
+        local bw = tw(clean(it.button))
+        if it.pair then for _, l in ipairs(it.pair) do bw = max(bw, tw(l)) end end
+        return max(bw + 14, it.w or 0)
+    end
     return 0
 end
 
@@ -551,12 +557,13 @@ function Doc:build(has_title)
                 add('R', px(ix), px(by0), px(ix + w), px(by1), hex({130, 150, 190}, 210))
                 add('R', px(ix + 1), px(by0 + 1), px(ix + w - 1), px(by1 - 1),
                     it.on and '3C8255D0' or '2D374BC8')
-                -- the label centred in the button (a fixed-width one is wider than its label)
-                local lx = ix + floor((w - tw(clean(it.button))) / 2)
-                add('T', px(lx), px(y + floor((h - ui.line_h) / 2)), it.on and 'F0F0F0FF' or 'B4BCC8FF', clean(it.button))
+                -- (7.4) drawn the way Nexus draws its buttons, so they match across the addons: the
+                -- label 7 px in from the left, its top level with the box's top
+                local lx, ty = ix + 7, by0
+                add('T', px(lx), px(ty), it.on and 'F0F0F0FF' or 'B4BCC8FF', clean(it.button))
                 if it.action then
                     hits[#hits + 1] = {x0 = ix, y0 = by0, x1 = ix + w, y1 = by1, action = it.action, button = true, hover = true,
-                                       label = clean(it.button), lx = lx, ty = y + floor((h - ui.line_h) / 2), on = it.on}
+                                       label = clean(it.button), lx = lx, ty = ty, on = it.on}
                 end
             end
             if not placed[i] then cx = cx + w + 6 end
@@ -641,14 +648,13 @@ function Win:send()
             parts[#parts + 1] = concat({'R', px(hv.x0), px(hv.y0), px(hv.x1), px(hv.y1), '5A78B450'}, '\t')
         end
         parts[#parts + 1] = self.cmds
-        -- (5.4) a button under the mouse is drawn again on top, lit: a bright border, a lighter
-        -- fill and white text, so it reads as selected (its own fill used to cover the old tint)
+        -- (7.4) a button under the mouse is drawn again on top with a lighter fill, the way Nexus
+        -- shows it (same border, same label colour), so buttons look alike across the addons
         if hv and hv.button then
-            parts[#parts + 1] = concat({'R', px(hv.x0), px(hv.y0), px(hv.x1), px(hv.y1), 'E6EEFFFF'}, '\t')
             parts[#parts + 1] = concat({'R', px(hv.x0 + 1), px(hv.y0 + 1), px(hv.x1 - 1), px(hv.y1 - 1),
-                hv.on and '4FA46EF0' or '4A6496F0'}, '\t')
+                hv.on and '4A9664D0' or '3C4B64D0'}, '\t')
             if hv.label then
-                parts[#parts + 1] = concat({'T', px(hv.lx or (hv.x0 + 7)), px(hv.ty), 'FFFFFFFF', hv.label}, '\t')
+                parts[#parts + 1] = concat({'T', px(hv.lx or (hv.x0 + 7)), px(hv.ty), hv.on and 'F0F0F0FF' or 'B4BCC8FF', hv.label}, '\t')
             end
         end
         local text = concat(parts, '\n')

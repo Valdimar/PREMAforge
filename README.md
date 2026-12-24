@@ -21,7 +21,7 @@ own, and shows the step after it: what it needs, how many you have and where to 
 - **Step cards** for every non-Empyrean step: the big pile (Alexandrite, Beitetsu, Byne Bills,
   Pluton...) as a big count with a gauge, then a NEEDS box with each item, key item and note.
 
-**Author:** Valdimar @ Phoenix  **Version:** 7.3 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
+**Author:** Valdimar @ Phoenix  **Version:** 7.4 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
 
 ## Install
 
@@ -71,9 +71,12 @@ On Linux or WSL: `sudo apt install g++-mingw-w64-i686`, then `sh plugin/build.sh
   header, a heading or a card's name does nothing, so it's safe to grab a window there to drag it.
   (In the plain text boxes, which have no buttons, clicking the line still does it.)
 - **Hovering** a clickable row (a key item, a weapon in the picker) highlights it; a button under the
-  mouse (**-** / **+**, Menu, Atma...) lights up with a bright border and white text.
-- **Every + / - button is the same size** (22 by 22), on a card, a heading, the NEXT box or the
-  PREMA Forge bar, open or minimized, with its sign centred, so nothing shifts when you click one.
+  mouse (**-** / **+**, Menu, Atma...) gets a lighter fill.
+- **Buttons are drawn the way Nexus draws them**, so they look the same across the nui addons: the
+  same border, fill and label colours, the label 7 pixels in, and the same lighter fill on hover.
+  Every **+** / **-** is one size, as wide as the wider of the two signs plus 14 and 19 tall, on a
+  card, a heading, the NEXT box or the PREMA Forge bar, open or minimized, so nothing shifts when
+  you click one.
 - **Size:** by default the windows are drawn at the game's UI scale, so on a 4K screen with a
   1920-wide UI they're twice as big, just like the game's own windows. `//pf scale` changes it; the
   size is saved per character, like the window spots, and comes back at the next login. Windows
