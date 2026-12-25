@@ -21,7 +21,7 @@ own, and shows the step after it: what it needs, how many you have and where to 
 - **Step cards** for every non-Empyrean step: the big pile (Alexandrite, Beitetsu, Byne Bills,
   Pluton...) as a big count with a gauge, then a NEEDS box with each item, key item and note.
 
-**Author:** Valdimar @ Phoenix  **Version:** 7.5 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
+**Author:** Valdimar @ Phoenix  **Version:** 7.6 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
 
 ## Install
 
@@ -731,7 +731,9 @@ unlock missions from BG Wiki's Records of Eminence and Elijah pages.
 ## Marks: how far and which way
 
 Stand at a ??? and type `//pf mark`. It saves that spot for the NM the NEXT step is about
-(or name it: `//pf mark gancanagh`; any NM or mob in your chains in this zone works). From
+(or name it: `//pf mark gancanagh`; the start of a name in your chains in this zone works). Any
+other NM or ??? can be marked too by its full name (`//pf mark Tablilla`); that one isn't on a
+step, so `//pf mark list` is where its distance and direction show. From
 then on that step shows the distance and direction from where you are, e.g. `140y NE`, in
 both layouts, and the NEXT box says `??? is 140y NE`. When you're near an unmarked ???, the
 NEXT box reminds you to mark it. `//pf mark list` lists your marks, `//pf mark clear

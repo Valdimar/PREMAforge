@@ -30,7 +30,7 @@ and the commands are split into three parts.
 -- Addon details Windower shows in //lua list, and the chat commands it answers to
 _addon.name     = 'PREMAforge'
 _addon.author   = 'Valdimar @ Phoenix'
-_addon.version  = '7.5'
+_addon.version  = '7.6'
 _addon.commands = {'pf', 'premaforge', 'prema'}
 
 -- Windower libraries: logger (chat helpers), config (XML settings files) and resources
@@ -5789,11 +5789,22 @@ cmd_parts[3] = function(cmd, args, rest)
             for _, nmn in ipairs(mark_names(zone)) do
                 if lc(nmn):sub(1, #q) == q and not seen[nmn] then seen[nmn] = true; hits[#hits + 1] = nmn end
             end
-            if #hits ~= 1 then
-                say(#hits == 0 and ('"' .. q .. '" is not in your chains in this zone') or ('"' .. q .. '" could be ' .. table.concat(hits, ', ')))
-                return
+            -- (7.6) A name that isn't in your chains (Tablilla, an Atma NM, any ???) can still be
+            -- marked: an existing mark in this zone whose name starts with it, else the name as typed
+            if #hits == 0 then
+                for key in pairs(marks) do
+                    local z, nm = key:match('^(.-)|(.*)$')
+                    if z == zone and lc(nm):sub(1, #q) == q and not seen[nm] then seen[nm] = true; hits[#hits + 1] = nm end
+                end
             end
-            name = hits[1]
+            if #hits > 1 then say('"' .. q .. '" could be ' .. table.concat(hits, ', ')) return end
+            if #hits == 1 then
+                name = hits[1]
+            elseif clear then
+                say('no mark for "' .. q .. '" in this zone (//pf mark list shows them)') return
+            else
+                name = table.concat(args, ' ', 1):gsub('^%l', string.upper)
+            end
         end
         -- Save the spot where you stand (or clear it)
         if clear then
