@@ -30,7 +30,7 @@ and the commands are split into three parts.
 -- Addon details Windower shows in //lua list, and the chat commands it answers to
 _addon.name     = 'PREMAforge'
 _addon.author   = 'Valdimar @ Phoenix'
-_addon.version  = '7.6'
+_addon.version  = '7.7'
 _addon.commands = {'pf', 'premaforge', 'prema'}
 
 -- Windower libraries: logger (chat helpers), config (XML settings files) and resources
@@ -3443,15 +3443,11 @@ windower.register_event('incoming text', function(original)
     local f = fiend[t.id]
     if not f or f.name ~= t.name then f = {name = t.name}; fiend[t.id] = f end
     f.at = os.time()
-    -- A weakness: say which red proc weapon skills you have for it, and alert
+    -- A weakness: alert with the red proc weapon skills you have for it
     if el then
         f.el = EL_WORDS[el] or (el:sub(1, 1):upper() .. el:sub(2))
-        if settings.announce and RED_BY_EL[f.el] then
-            local have = {}
-            for _, m in ipairs(my_red_ws()) do if m.el == f.el then have[#have + 1] = m.name end end
-            say(('%s is weak to %s: %s'):format(t.name, f.el,
-                #have > 0 and ('use ' .. table.concat(have, ' or ')) or 'none of its weapon skills is on this weapon'))
-        end
+        -- (7.7) No chat line for it: the game's own line already says it, and the alert and the
+        -- RED PROC section name the weapon skill to use
         if RED_BY_EL[f.el] then
             local have = {}
             for _, m in ipairs(my_red_ws()) do if m.el == f.el then have[#have + 1] = m.name end end

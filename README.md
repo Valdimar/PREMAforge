@@ -21,7 +21,7 @@ own, and shows the step after it: what it needs, how many you have and where to 
 - **Step cards** for every non-Empyrean step: the big pile (Alexandrite, Beitetsu, Byne Bills,
   Pluton...) as a big count with a gauge, then a NEEDS box with each item, key item and note.
 
-**Author:** Valdimar @ Phoenix  **Version:** 7.6 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
+**Author:** Valdimar @ Phoenix  **Version:** 7.7 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
 
 ## Install
 
@@ -817,7 +817,8 @@ The 13 weapon skills that can red proc in Abyssea:
 | Light | Seraph Blade (Sword), Seraph Strike (Club), Tachi: Koki (Great Katana), Sunburst (Staff) |
 | Dark | Shadow of Death (Scythe), Energy Drain (Dagger), Blade: Ei (Katana) |
 
-No weapon skill red procs Water. What a fiend is weak to is remembered per mob until it dies,
+Knowing the weakness doesn't add a chat line (the game's own line says it); the `weakness`
+alert and this section name the weapon skill to use. No weapon skill red procs Water. What a fiend is weak to is remembered per mob until it dies,
 you zone, or 10 minutes pass (weaknesses can change when an NM respawns). `//pf red off`
 hides the section along with the `RED!!!` tags.
 
