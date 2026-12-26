@@ -21,7 +21,7 @@ own, and shows the step after it: what it needs, how many you have and where to 
 - **Step cards** for every non-Empyrean step: the big pile (Alexandrite, Beitetsu, Byne Bills,
   Pluton...) as a big count with a gauge, then a NEEDS box with each item, key item and note.
 
-**Author:** Valdimar @ Phoenix  **Version:** 7.7 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
+**Author:** Valdimar @ Phoenix  **Version:** 7.8 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
 
 ## Install
 
@@ -749,7 +749,6 @@ A sound and a big line of text at the top of the screen for:
 | `soon` | a timed NM's respawn window opens in 1 minute (or what you set: `//pf alert soon 3`) | chime |
 | `respawn` | a timed NM's respawn window opens | chime |
 | `up` | a timed NM's window has passed: it should be up (**off** by default) | chime |
-| `weakness` | the log names your target's weakness (with the weapon skill to use) | chime |
 | `redproc` | a red proc lands | success |
 | `goal` | you reach 50 / 75 of an item | success |
 | `time` | under 10 minutes (leave within 5) and under 5 minutes (1-hour lockout if you leave) | alert |
@@ -817,8 +816,8 @@ The 13 weapon skills that can red proc in Abyssea:
 | Light | Seraph Blade (Sword), Seraph Strike (Club), Tachi: Koki (Great Katana), Sunburst (Staff) |
 | Dark | Shadow of Death (Scythe), Energy Drain (Dagger), Blade: Ei (Katana) |
 
-Knowing the weakness doesn't add a chat line (the game's own line says it); the `weakness`
-alert and this section name the weapon skill to use. No weapon skill red procs Water. What a fiend is weak to is remembered per mob until it dies,
+Knowing the weakness adds no chat line and no alert: this section (and the Procs window) shows
+it, with the weapon skill to use. No weapon skill red procs Water. What a fiend is weak to is remembered per mob until it dies,
 you zone, or 10 minutes pass (weaknesses can change when an NM respawns). `//pf red off`
 hides the section along with the `RED!!!` tags.
 
