@@ -30,7 +30,7 @@ and the commands are split into three parts.
 -- Addon details Windower shows in //lua list, and the chat commands it answers to
 _addon.name     = 'PREMAforge'
 _addon.author   = 'Valdimar @ Phoenix'
-_addon.version  = '7.8'
+_addon.version  = '7.9'
 _addon.commands = {'pf', 'premaforge', 'prema'}
 
 -- Windower libraries: logger (chat helpers), config (XML settings files) and resources
@@ -3443,10 +3443,17 @@ windower.register_event('incoming text', function(original)
     local f = fiend[t.id]
     if not f or f.name ~= t.name then f = {name = t.name}; fiend[t.id] = f end
     f.at = os.time()
-    -- A weakness: just noted. (7.8) No chat line and no alert: the RED PROC section and the
-    -- Procs window already show it, with the weapon skill to use
+    -- A weakness: alert with the red proc weapon skills you have for it
     if el then
         f.el = EL_WORDS[el] or (el:sub(1, 1):upper() .. el:sub(2))
+        -- (7.7) No chat line for it: the game's own line already says it. The alert (flash and
+        -- sound) stays, and it and the RED PROC section name the weapon skill to use
+        if RED_BY_EL[f.el] then
+            local have = {}
+            for _, m in ipairs(my_red_ws()) do if m.el == f.el then have[#have + 1] = m.name end end
+            alert('weakness', ('%s: weak to %s%s'):format(t.name, f.el,
+                #have > 0 and (', use ' .. table.concat(have, ' or ')) or ''))
+        end
     end
     -- A red proc: alert once per fiend
     if red and not f.red then alert('redproc', 'Red proc on ' .. t.name .. '!') end
@@ -5316,7 +5323,7 @@ function help.status()
         o(settings.lights.visible), o(settings.atma.visible), o(settings.procs.visible),
         settings.near_rate > 0 and ('every ' .. settings.near_rate .. 's') or 'off', o(settings.sounds), o(settings.flash)))
     local parts = {}
-    for _, k in ipairs({'soon', 'respawn', 'up', 'atma', 'redproc', 'goal', 'time'}) do
+    for _, k in ipairs({'soon', 'respawn', 'up', 'atma', 'weakness', 'redproc', 'goal', 'time'}) do
         parts[#parts + 1] = k .. ' ' .. o(settings.alerts[k]) .. (k == 'soon' and (' (' .. tall.mins(tall.soon_lead()) .. ')') or '')
     end
     windower.add_to_chat(207, '  alerts: ' .. table.concat(parts, ', '))
@@ -5822,7 +5829,7 @@ cmd_parts[3] = function(cmd, args, rest)
         if kind == 'test' then alert('test', 'PREMAforge alert test'); return end
         if settings.alerts[kind] == nil then
             local parts = {}
-            for _, k in ipairs({'soon', 'respawn', 'up', 'atma', 'redproc', 'goal', 'time'}) do
+            for _, k in ipairs({'soon', 'respawn', 'up', 'atma', 'weakness', 'redproc', 'goal', 'time'}) do
                 parts[#parts + 1] = k .. (settings.alerts[k] and ' on' or ' off')
                     .. (k == 'soon' and (' (' .. tall.mins(tall.soon_lead()) .. ' ahead)') or '')
             end
