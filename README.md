@@ -21,7 +21,7 @@ own, and shows the step after it: what it needs, how many you have and where to 
 - **Step cards** for every non-Empyrean step: the big pile (Alexandrite, Beitetsu, Byne Bills,
   Pluton...) as a big count with a gauge, then a NEEDS box with each item, key item and note.
 
-**Author:** Valdimar @ Phoenix  **Version:** 8.0 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
+**Author:** Valdimar @ Phoenix  **Version:** 8.1 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
 
 ## Install
 
@@ -437,6 +437,12 @@ material comes from (Ambuscade and Voidwatch). The stage is read from your weapo
 a Lv90 copy means Lv95, Lv95 means Lv99, Lv99 means Lv119, and a Lv119 copy means done.
 The Lv95 figure is from BG Wiki; the Lv99 and Lv119 figures are from posts on the official
 forums when those upgrades came out, so check them against the Magian moogle.
+**Handing it in parts.** The Delivery Crate takes a material a few at a time, and the log says
+what's left (*Trial 2900: 1488 objectives remain.*). PREMAforge reads that line, so the count is
+what's in your bags plus what's already in the crate (`1,212 / 1,500 (12 in the crate)`), and it
+doesn't drop when you hand some in. It knows which material the trial is for from what you just
+handed to the crate (or, failing that, the one material you're on). When the trial is complete,
+the count goes back to your bags. Saved per character.
 With `//pf where farm` or `abyssea`, the window still shows **anywhere** once every weapon you're
 building is on a material stage (Heavy Metal, Riftcinder, Riftdross, Riftborn Boulder), since
 those aren't farmed in Abyssea.

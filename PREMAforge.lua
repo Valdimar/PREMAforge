@@ -30,7 +30,7 @@ and the commands are split into three parts.
 -- Addon details Windower shows in //lua list, and the chat commands it answers to
 _addon.name     = 'PREMAforge'
 _addon.author   = 'Valdimar @ Phoenix'
-_addon.version  = '8.0'
+_addon.version  = '8.1'
 _addon.commands = {'pf', 'premaforge', 'prema'}
 
 -- Windower libraries: logger (chat helpers), config (XML settings files) and resources
@@ -1430,6 +1430,13 @@ local function count_drop(nm, have, kis)
         if h then total, inv = total + h.total, inv + h.inv end
     end
     nm.count, nm.count_inv = total, inv
+    -- (8.1) A material handed in to the Delivery Crate in parts (Heavy Metal...): what the trial
+    -- says is already in counts too, read from "Trial 2900: 1488 objectives remain."
+    nm.deposited = nil
+    if nm.material and tall.mat_deposited then
+        local dep = tall.mat_deposited(nm)
+        if dep > 0 then nm.deposited = dep; total = total + dep; nm.count = total end
+    end
     if not nm.task then nm.sig = total return end
     local sig, ready, met, countable = {}, true, 0, 0
     for _, r in ipairs(nm.reqs) do
@@ -1541,6 +1548,33 @@ function waiting.trial_progress(nm)
         if x then total = x break end
     end
     return total and math.max(0, total - left) or nil, total, left
+end
+-- (8.1) Trials that take a material in parts at the Delivery Crate: trial number -> the material
+-- (NMS key, e.g. 'heavymetal'). Saved per character as "2900=heavymetal,...". With no key: all
+function waiting.trial_mat(n, key)
+    local t = {}
+    for k, v in tostring(char.data and char.data.trial_mat or ''):gmatch('(%d+)=([%w_]+)') do t[tonumber(k)] = v end
+    if key == nil then return t end
+    if not char.data then return t end
+    t[n] = key ~= false and key or nil
+    local parts = {}
+    for k, v in pairs(t) do parts[#parts + 1] = k .. '=' .. v end
+    table.sort(parts)
+    char.data.trial_mat = table.concat(parts, ',')
+    config.save(char.data, 'all')
+    return t
+end
+-- How many of a material are already in the crate: its trial's total less what's left
+function tall.mat_deposited(nm)
+    if not char.data then return 0 end
+    local dep = 0
+    for n, key in pairs(waiting.trial_mat()) do
+        if key == nm.key then
+            local left = waiting.trial_left(n)
+            if left then dep = dep + math.max(0, (nm.goal or 0) - left) end
+        end
+    end
+    return dep
 end
 -- How long until a time, readably ('now' when it's passed)
 function waiting.left(at)
@@ -1949,7 +1983,9 @@ local function count_text(nm)
     if nm.task and nm.main and nm.main.unknown then return col(C.dim, '? / ' .. commas(goal)) end
     local c = (nm.count or 0) >= goal and C.good or ((nm.count or 0) > 0 and C.warn or C.bad)
     local s = col(c, commas(nm.count) .. ' / ' .. commas(goal))
-    if (nm.count or 0) > (nm.count_inv or 0) and not (nm.main and nm.main.cur) then
+    if nm.deposited then
+        s = s .. col(C.dim, (' (%s in the crate)'):format(commas(nm.deposited)))
+    elseif (nm.count or 0) > (nm.count_inv or 0) and not (nm.main and nm.main.cur) then
         s = s .. col(C.dim, (' (%d in inv)'):format(nm.count_inv or 0))
     end
     return s
@@ -6241,6 +6277,7 @@ do
     end)
     -- Magian: a weapon traded to the Delivery Crate, then "You have completed Trial 1401."
     local crate = nil   -- {names = {weapon names}, at = os.clock()}
+    local mat_crate = nil   -- (8.1) {key = 'heavymetal', at = os.clock()}: a material just handed in
     windower.register_event('outgoing chunk', function(id, data)
         if id ~= 0x036 or not okp or not char.data then return end
         local okq, p = pcall(packets.parse, 'outgoing', data)
@@ -6257,6 +6294,10 @@ do
                         if f.idset and f.idset[it.id] then names[#names + 1] = w.name end
                     end
                 end
+                -- (8.1) a material (Heavy Metal...) handed in toward a trial
+                for key, nm in pairs(NMS) do
+                    if nm.material and nm.drop_node and nm.drop_node.ids[it.id] then mat_crate = {key = key, at = os.clock()} end
+                end
             end
         end
         if #names > 0 then crate = {names = names, at = os.clock()} end
@@ -6267,7 +6308,30 @@ do
         -- progress: "Trial 4402: 2 objectives remain."
         local pn, pleft = original:match('Trial (%d+): (%d+) objectives? remains?')
         if pn then
-            waiting.trial_left(tonumber(pn), tonumber(pleft))
+            local n, left = tonumber(pn), tonumber(pleft)
+            waiting.trial_left(n, left)
+            -- (8.1) A trial that isn't a Relic / Mythic step is a material handed in at the crate:
+            -- tie it to the material just handed in, else the only one you're on that's big enough
+            local task_trial = false
+            for _, w in ipairs(WEAPONS) do
+                for _, st in ipairs(w.steps or {}) do
+                    if st.task and tonumber((st.task.name or ''):match('Trial (%d+)')) == n then task_trial = true end
+                end
+            end
+            if not task_trial and not waiting.trial_mat()[n] then
+                local key = mat_crate and os.clock() - mat_crate.at < 120 and mat_crate.key or nil
+                if not key then
+                    local seen, cands = {}, {}
+                    for _, g in ipairs(active_nms()) do
+                        local nm = g.nm
+                        if nm.material and not g.later and (nm.goal or 0) >= left and not seen[nm.key] then
+                            seen[nm.key] = true; cands[#cands + 1] = nm.key
+                        end
+                    end
+                    if #cands == 1 then key = cands[1] end
+                end
+                if key then waiting.trial_mat(n, key) end
+            end
             before = nil
             mark()
             return
@@ -6275,6 +6339,7 @@ do
         local n = tonumber(original:match('completed Trial (%d+)'))
         if not n then return end
         waiting.trial_left(n, false)
+        if waiting.trial_mat()[n] then waiting.trial_mat(n, false) end
         -- which weapon: the one whose item data says this trial, else the one just traded to the crate
         local pick
         for _, w in ipairs(WEAPONS) do if w.trial == n and w.owned_form then pick = w break end end
