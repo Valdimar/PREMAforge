@@ -30,7 +30,7 @@ and the commands are split into three parts.
 -- Addon details Windower shows in //lua list, and the chat commands it answers to
 _addon.name     = 'PREMAforge'
 _addon.author   = 'Valdimar @ Phoenix'
-_addon.version  = '7.9'
+_addon.version  = '8.0'
 _addon.commands = {'pf', 'premaforge', 'prema'}
 
 -- Windower libraries: logger (chat helpers), config (XML settings files) and resources
@@ -1682,8 +1682,17 @@ local flash_on = false
 local target_name
 
 -- The RED!!! tag for a step that needs a red proc (blinking 'proc it' when targeted)
+-- (8.0) NMs you've red proc'd, by name -> when: the tag turns green until it dies, you zone, or
+-- 10 minutes pass
+tall.procd = {}
+function tall.is_procd(name)
+    local at = name and tall.procd[name]
+    if at and os.time() - at > 600 then tall.procd[name] = nil; at = nil end
+    return at ~= nil
+end
 local function red_tag(n)
     if not (settings.red_alerts and n.red) or n.state == 'have' then return '' end
+    if tall.is_procd(n.from) then return ' ' .. col(C.good, "RED PROC'D") end
     if target_name == n.from then
         return ' ' .. col(flash_on and C.red or C.warn, 'RED!!! proc it')
     end
@@ -2122,7 +2131,7 @@ local function red_section(groups, width)
     end
     local mine = my_red_ws()
     local t, f = current_fiend()
-    if t and f and f.red then
+    if t and ((f and f.red) or tall.is_procd(t.name)) then
         L[#L + 1] = col(C.good, 'Red proc landed: the key item will drop')
     elseif t and f and f.el then
         local list = RED_BY_EL[f.el]
@@ -2282,8 +2291,12 @@ local function next_box(nm, best, title)
         L[#L + 1] = col(C.dim, 'then  -> ' .. s.feeds .. ' -> ... -> ') .. col(C.pop, best.ki.label)
     end
     -- Remind you to red proc when the key item needs one
-    if n.red and settings.red_alerts then
-        L[#L + 1] = red_tag(n):gsub('^ ', '') .. col(C.dim, '  to be sure of the key item')
+    if n.red and settings.red_alerts and n.state ~= 'have' then
+        if tall.is_procd(n.from) then
+            L[#L + 1] = col(C.good, "RED PROC'D") .. col(C.dim, '  the key item will drop')
+        else
+            L[#L + 1] = red_tag(n):gsub('^ ', '') .. col(C.dim, '  to be sure of the key item')
+        end
     end
     return L
 end
@@ -3329,7 +3342,7 @@ end
 -- forgets what the log said about mobs)
 windower.register_event('add item', mark)
 windower.register_event('remove item', mark)
-windower.register_event('zone change', function() fiend = {}; mark() end)
+windower.register_event('zone change', function() fiend = {}; tall.procd = {}; mark() end)
 
 -- Timed NMs, by lower-case name -> {name, respawn}
 local TIMED = {}
@@ -3369,6 +3382,7 @@ local function on_defeat(raw, how)
         return true
     end
     defeat_seen[name] = os.time()
+    tall.procd[name] = nil   -- (8.0) the next one has to be red proc'd again
     dbg_say(name .. ' defeated (' .. how .. ')', true)
     -- Each part is protected, so a problem in one can't stop the others
     if STAGE_NM_NAMES[name] then
@@ -3437,8 +3451,9 @@ windower.register_event('incoming text', function(original)
     local red = text:find('frozen in its tracks', 1, true)
     if not el and not red then return end
 
-    -- Note it against your target (or battle target), new fiend record if needed
-    local t = windower.ffxi.get_mob_by_target('t') or windower.ffxi.get_mob_by_target('bt')
+    -- Note it against the mob you're fighting (battle target), else your target; new fiend
+    -- record if needed. (8.0) The battle target comes first: your weapon skill hit that one
+    local t = windower.ffxi.get_mob_by_target('bt') or windower.ffxi.get_mob_by_target('t')
     if not t then return end
     local f = fiend[t.id]
     if not f or f.name ~= t.name then f = {name = t.name}; fiend[t.id] = f end
@@ -3457,8 +3472,9 @@ windower.register_event('incoming text', function(original)
     end
     -- A red proc: alert once per fiend
     if red and not f.red then alert('redproc', 'Red proc on ' .. t.name .. '!') end
-    if red then f.red = true end
+    if red then f.red = true; tall.procd[t.name] = os.time() end
     if shown then render() end
+    if red and tall.procs_redraw then tall.procs_redraw() end
 end)
 -- Hide the window on logout; key item packets (0x055) and inventory packets
 -- (0x01D, 0x020) ask for a fresh search
@@ -4735,7 +4751,8 @@ local function procs_render()
             .. (EL_COLOR[weak] or C.text) .. weak .. '\\cr'
             .. (f.red and col(C.good, '  proc landed') or '')
     elseif t then
-        L[#L + 1] = col(C.dim, 'target: ') .. col(C.text, t.name) .. col(C.dim, '  weakness not known yet')
+        L[#L + 1] = col(C.dim, 'target: ') .. col(C.text, t.name)
+            .. ((f and f.red) and col(C.good, '  proc landed') or col(C.dim, '  weakness not known yet'))
     end
     local function element(d, e)
         local here = (weak == e.el)
@@ -4760,6 +4777,7 @@ local function procs_render()
     procs_win:render(d)
 end
 procs_redraw.fn = procs_render
+tall.procs_redraw = function() if procs_shown then procs_render() end end
 
 -- Show the window when it's turned on (and you're logged in), else hide it
 local function procs_update()

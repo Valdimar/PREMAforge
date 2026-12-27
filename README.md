@@ -21,7 +21,7 @@ own, and shows the step after it: what it needs, how many you have and where to 
 - **Step cards** for every non-Empyrean step: the big pile (Alexandrite, Beitetsu, Byne Bills,
   Pluton...) as a big count with a gauge, then a NEEDS box with each item, key item and note.
 
-**Author:** Valdimar @ Phoenix  **Version:** 7.9 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
+**Author:** Valdimar @ Phoenix  **Version:** 8.0 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
 
 ## Install
 
@@ -542,7 +542,11 @@ With no weapon picked, the window lists all 14 weapons with their Lv80 item and 
 In Abyssea, key items dropped by NMs aren't guaranteed. A **red proc** (an elemental weapon
 skill that matches the NM's weakness) guarantees the pop key item to whoever claimed the NM.
 Every key item in these chains comes from an NM, so each carries `RED!!!` until you own it.
-When you **target** that NM, the tag flashes and reads `RED!!! proc it`. Ordinary pop items
+When you **target** that NM, the tag flashes and reads `RED!!! proc it`. When the proc lands (the
+log says *... staggers the fiend! The fiend is frozen in its tracks.*), the tag turns green and
+reads `RED PROC'D`, the NEXT box says `RED PROC'D  the key item will drop`, and so do the RED PROC
+section and the Procs window. It stays that way until that NM dies, you zone, or 10 minutes pass,
+so the next one has to be proc'd again. Ordinary pop items
 (fangs, shields, scales...) need no red proc. `//pf red off` turns the alerts off.
 
 ## Abyssea time
