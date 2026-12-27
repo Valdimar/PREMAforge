@@ -21,7 +21,7 @@ own, and shows the step after it: what it needs, how many you have and where to 
 - **Step cards** for every non-Empyrean step: the big pile (Alexandrite, Beitetsu, Byne Bills,
   Pluton...) as a big count with a gauge, then a NEEDS box with each item, key item and note.
 
-**Author:** Valdimar @ Phoenix  **Version:** 8.4 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
+**Author:** Valdimar @ Phoenix  **Version:** 8.5 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
 
 ## Install
 
@@ -437,7 +437,8 @@ material comes from (Ambuscade and Voidwatch). The stage is read from your weapo
 a Lv90 copy means Lv95, Lv95 means Lv99, Lv99 means Lv119, and a Lv119 copy means done.
 The Lv95 figure is from BG Wiki; the Lv99 and Lv119 figures are from posts on the official
 forums when those upgrades came out, so check them against the Magian moogle.
-**Handing it in parts.** The Delivery Crate takes a material a few at a time, and the log says
+**Handing it in parts.** The Delivery Crate takes the items a few at a time (the NM drops for
+Lv80-90 as well as these materials), and the log says
 what's left (*Trial 2900: 1488 objectives remain.*). PREMAforge reads that line, so the count is
 what's in your bags plus what's already in the crate (`1,212 / 1,500 (12 in the crate)`), and it
 doesn't drop when you hand some in. It knows which material the trial is for from what you just
@@ -445,9 +446,11 @@ handed to the crate (or, failing that, the one material you're on). When the tri
 the count goes back to your bags. Saved per character.
 `//pf crate 2900 12` says you've already handed in 12 toward Trial 2900 (for hand-ins made before
 PREMAforge could see them). Each trial is kept on its own, so several can run at once. The material
-is the one that trial is already tied to, else the one you're on (only the Delivery Crate
-materials count: Heavy Metal, Riftcinder, Riftdross, Riftborn Boulder); if you're on more than one, add
-its name (`//pf crate 2900 12 heavy`). `//pf crate clear 2900` forgets it. The game's next
+is the one that trial is already tied to, else the one you're on. It works for every Empyrean step
+that takes items at the crate: the Lv80-90 NM drops (`//pf crate 2467 30` for Dragua's Scales) as
+well as Heavy Metal, Riftcinder, Riftdross and Riftborn Boulder (other families' steps aren't crate
+trials). If you're on more than one, add the item's name (`//pf crate 2900 12 heavy`,
+`//pf crate 2467 30 dragua`). `//pf crate clear 2900` forgets it. The game's next
 *Trial 2900: ... objectives remain* line updates the same trial with the real count.
 With `//pf where farm` or `abyssea`, the window still shows **anywhere** once every weapon you're
 building is on a material stage (Heavy Metal, Riftcinder, Riftdross, Riftborn Boulder), since
