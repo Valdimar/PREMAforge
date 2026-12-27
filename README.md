@@ -21,7 +21,7 @@ own, and shows the step after it: what it needs, how many you have and where to 
 - **Step cards** for every non-Empyrean step: the big pile (Alexandrite, Beitetsu, Byne Bills,
   Pluton...) as a big count with a gauge, then a NEEDS box with each item, key item and note.
 
-**Author:** Valdimar @ Phoenix  **Version:** 8.2 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
+**Author:** Valdimar @ Phoenix  **Version:** 8.3 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
 
 ## Install
 
@@ -443,9 +443,11 @@ what's in your bags plus what's already in the crate (`1,212 / 1,500 (12 in the 
 doesn't drop when you hand some in. It knows which material the trial is for from what you just
 handed to the crate (or, failing that, the one material you're on). When the trial is complete,
 the count goes back to your bags. Saved per character.
-`//pf crate 12` says you've already handed in 12 (for hand-ins made before PREMAforge could see
-them; add the material's name if you're on more than one, `//pf crate 12 heavy`), and `//pf crate
-clear` takes it back. The game's next *objectives remain* line replaces it with the real count.
+`//pf crate 2900 12` says you've already handed in 12 toward Trial 2900 (for hand-ins made before
+PREMAforge could see them). Each trial is kept on its own, so several can run at once. The material
+is the one that trial is already tied to, else the one you're on; if you're on more than one, add
+its name (`//pf crate 2900 12 heavy`). `//pf crate clear 2900` forgets it. The game's next
+*Trial 2900: ... objectives remain* line updates the same trial with the real count.
 With `//pf where farm` or `abyssea`, the window still shows **anywhere** once every weapon you're
 building is on a material stage (Heavy Metal, Riftcinder, Riftdross, Riftborn Boulder), since
 those aren't farmed in Abyssea.
@@ -857,7 +859,7 @@ mistyped command suggests the ones it might be (`//pf tim` → `timer, time`).
 | `scan` | Search your bags for weapons and add them as in progress |
 | `menu` | The weapon-type menu, to switch weapons (same as **Menu** in the header) |
 | `empy [on\|off]` | Show the Atma, Procs and Lights buttons and RED PROC outside Abyssea too (off: only in Abyssea zones) |
-| `crate <n> [material]` / `crate clear` | How many of a material you already handed to the Delivery Crate (`crate 12`), or forget it |
+| `crate <trial> <n> [material]` / `crate clear <trial>` | How many you already handed to the Delivery Crate for a trial (`crate 2900 12`), or forget it |
 | `currency` | The last Currencies 2 reading (Gallimaufry, Escha Beads...), and ask the game again (once per 5 minutes, same as the button) |
 | `add <name\|type>` | Add a weapon: `add Rhongomiant`, `add polearm`, or just `//pf polearm` |
 | `remove <name\|type\|all>` | Take one weapon off the list, or all of them |

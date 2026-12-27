@@ -30,7 +30,7 @@ and the commands are split into three parts.
 -- Addon details Windower shows in //lua list, and the chat commands it answers to
 _addon.name     = 'PREMAforge'
 _addon.author   = 'Valdimar @ Phoenix'
-_addon.version  = '8.2'
+_addon.version  = '8.3'
 _addon.commands = {'pf', 'premaforge', 'prema'}
 
 -- Windower libraries: logger (chat helpers), config (XML settings files) and resources
@@ -5268,7 +5268,7 @@ help.TOPICS = {
         {'scan', 'search your bags for weapons and add them as in progress'},
         {'menu', 'the weapon-type menu, to switch weapons (or click Menu in the header)'},
         {'currency', 'Gallimaufry, Escha Beads and the rest from Currencies 2 (asks again, once per 5 min)'},
-        {'crate <handed in> [material] | crate clear', 'how many of a material you already handed to the Delivery Crate (crate 12)'},
+        {'crate <trial> <handed in> [material] | crate clear <trial>', 'how many you already handed to the Delivery Crate for a trial (crate 2900 12)'},
         {'add <name|[family] type>', 'add a weapon: add Apocalypse, add relic scythe (or just //pf apocalypse)'},
         {'remove <name|type|all>', 'take one weapon off, or all of them'},
         {'weapons [family]', 'your weapons (or a whole family) with the step each is on and what it needs'},
@@ -5414,39 +5414,53 @@ cmd_parts[1] = function(cmd, args, rest)
         refresh(); open_picker(); return
     -- //pf scan: search the bags for weapons and add them as in progress
     -- //pf currency: what Currencies 2 said last, and ask again
-    -- (8.2) //pf crate <n> [material] | crate clear: what's already in the Delivery Crate, for
-    -- hand-ins made before PREMAforge could see them
+    -- (8.3) //pf crate <trial> <handed in> [material] | crate clear <trial>: what's already in
+    -- the Delivery Crate for one trial, for hand-ins made before PREMAforge could see them
     elseif cmd == 'crate' then
         if not char.data then say('log in first') return end
         local sub = lc(args[1])
-        -- the material: named, else the one you're on
-        local q = lc(table.concat(args, ' ', 2))
+        local clear = (sub == 'clear')
+        local n = tonumber(clear and args[2] or args[1])
+        local had = not clear and tonumber(((args[2] or ''):gsub(',', ''))) or nil
+        if not n or (not clear and not had) then
+            say('//pf crate <trial> <how many you handed in> [material], e.g. //pf crate 2900 12;  //pf crate clear <trial>')
+            return
+        end
+        if clear then
+            waiting.trial_left(n, false); waiting.trial_mat(n, false)
+            say('Trial ' .. n .. ': nothing counted in the crate now')
+            refresh(); return
+        end
+        -- the material: the one this trial is already tied to, else the one named, else the one you're on
+        local q = lc(table.concat(args, ' ', 3))
+        local bound = waiting.trial_mat()[n]
         local cands, seen = {}, {}
         for _, g in ipairs(active_nms()) do
             local nm = g.nm
-            if nm.material and not g.later and not seen[nm.key]
-               and (q == '' or lc(nm.name):sub(1, #q) == q) then seen[nm.key] = true; cands[#cands + 1] = nm end
+            if nm.material and not g.later and not seen[nm.key] then
+                local fits = (q ~= '' and lc(nm.name):sub(1, #q) == q) or (q == '' and (not bound or bound == nm.key))
+                if fits then seen[nm.key] = true; cands[#cands + 1] = nm end
+            end
         end
-        if #cands == 0 then say(q == '' and 'none of your weapons is on a material step (Heavy Metal, Riftcinder...)' or ('"' .. q .. '" is not a material you\'re on')) return end
+        if #cands == 0 then
+            say(q == '' and 'none of your weapons is on a material step (Heavy Metal, Riftcinder...)'
+                or ('"' .. q .. '" is not a material you\'re on'))
+            return
+        end
         if #cands > 1 then
             local names = {}
             for _, nm in ipairs(cands) do names[#names + 1] = nm.name end
-            say('which one? //pf crate <n> ' .. table.concat(names, ' / ')) return
+            say(('which material is Trial %d for? //pf crate %d %d %s'):format(n, n, had, table.concat(names, ' / ')))
+            return
         end
         local nm = cands[1]
-        -- the trial it's kept under: one already tied to it, else 0 until the game's line names it
-        local n = 0
-        for tn, key in pairs(waiting.trial_mat()) do if key == nm.key then n = tn end end
-        if sub == 'clear' then
-            waiting.trial_left(n, false); waiting.trial_mat(n, false)
-            say(nm.name .. ': nothing counted in the crate now')
-        else
-            local had = tonumber(sub and sub:gsub(',', '') or nil)
-            if not had or had < 0 or had > (nm.goal or 0) then say('//pf crate <how many you handed in, 0-' .. commas(nm.goal or 0) .. '>') return end
-            waiting.trial_mat(n, nm.key)
-            waiting.trial_left(n, (nm.goal or 0) - had)
-            say(('%s: %s in the crate, %s of %s still to hand in'):format(nm.name, commas(had), commas((nm.goal or 0) - had), commas(nm.goal or 0)))
-        end
+        if had < 0 or had > (nm.goal or 0) then say('Trial ' .. n .. ' takes 0-' .. commas(nm.goal or 0) .. ' ' .. nm.name) return end
+        -- a stand-in kept under 0 by 8.2's //pf crate <n> is replaced by the real trial
+        if waiting.trial_mat()[0] == nm.key then waiting.trial_mat(0, false); waiting.trial_left(0, false) end
+        waiting.trial_mat(n, nm.key)
+        waiting.trial_left(n, (nm.goal or 0) - had)
+        say(('Trial %d (%s): %s in the crate, %s of %s still to hand in'):format(n, nm.name, commas(had),
+            commas((nm.goal or 0) - had), commas(nm.goal or 0)))
         refresh(); return
     elseif cmd == 'currency' or cmd == 'currencies' then
         if not char.data then say('log in first') return end
@@ -6365,11 +6379,7 @@ do
                     end
                     if #cands == 1 then key = cands[1] end
                 end
-                if key then
-                    waiting.trial_mat(n, key)
-                    -- (8.2) the game's own count replaces one set with //pf crate
-                    if waiting.trial_mat()[0] == key then waiting.trial_mat(0, false); waiting.trial_left(0, false) end
-                end
+                if key then waiting.trial_mat(n, key) end
             end
             before = nil
             mark()
