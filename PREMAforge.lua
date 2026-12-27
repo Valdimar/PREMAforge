@@ -30,7 +30,7 @@ and the commands are split into three parts.
 -- Addon details Windower shows in //lua list, and the chat commands it answers to
 _addon.name     = 'PREMAforge'
 _addon.author   = 'Valdimar @ Phoenix'
-_addon.version  = '8.5'
+_addon.version  = '8.6'
 _addon.commands = {'pf', 'premaforge', 'prema'}
 
 -- Windower libraries: logger (chat helpers), config (XML settings files) and resources
@@ -5268,7 +5268,7 @@ help.TOPICS = {
         {'scan', 'search your bags for weapons and add them as in progress'},
         {'menu', 'the weapon-type menu, to switch weapons (or click Menu in the header)'},
         {'currency', 'Gallimaufry, Escha Beads and the rest from Currencies 2 (asks again, once per 5 min)'},
-        {'crate <trial> <handed in> [material] | crate clear <trial>', 'how many you already handed to the Delivery Crate for a trial (crate 2900 12)'},
+        {'crate <trial> <handed in> [item] | crate clear <trial>', 'what you already handed to the Delivery Crate for a trial (crate 2900 12; help crate)'},
         {'add <name|[family] type>', 'add a weapon: add Apocalypse, add relic scythe (or just //pf apocalypse)'},
         {'remove <name|type|all>', 'take one weapon off, or all of them'},
         {'weapons [family]', 'your weapons (or a whole family) with the step each is on and what it needs'},
@@ -5336,8 +5336,31 @@ help.ALIAS = {
 
 -- //pf help: no topic = one line per topic; a topic (or its first letters) = that
 -- topic in full; 'all' = everything
+-- (8.6) A longer explanation for a command: //pf help <command>
+help.DETAIL = {
+    crate = {
+        'The Delivery Crate takes a trial\'s items a few at a time (Heavy Metal, Riftcinder,',
+        'Riftdross, Riftborn Boulders, and the Lv80-90 NM drops like Dragua\'s Scales). Each hand-in',
+        'leaves your bags, so the card would count down. PREMAforge adds what\'s already in the crate:',
+        '  bags + crate, e.g. 1,212 / 1,500 (12 in the crate)',
+        'Usually it does this by itself: after a hand-in the game prints',
+        '  "Trial 2900: 1488 objectives remain."  and the trial is tied to what you just handed in.',
+        'For hand-ins it didn\'t see (made before this version, or with the addon unloaded):',
+        '  //pf crate 2900 12          12 already handed in toward Trial 2900',
+        '  //pf crate 2900 12 heavy    the same, naming the item when you\'re on more than one',
+        '  //pf crate clear 2900       forget what\'s counted for Trial 2900',
+        'Each trial is kept on its own (two weapons on Heavy Metal = two trials). The game\'s next',
+        '"objectives remain" line for that trial replaces your number with the real one, and',
+        '"You have completed Trial 2900" clears it. Saved per character.',
+    },
+}
 function help.print(topic)
     topic = lc(topic)
+    if help.DETAIL[topic] then
+        say('//pf ' .. topic)
+        for _, l in ipairs(help.DETAIL[topic]) do windower.add_to_chat(207, '  ' .. l) end
+        return
+    end
     local function section(h)
         say(h[2] .. '  (//pf help ' .. h[1] .. ')')
         for _, c in ipairs(h[3]) do
@@ -5357,7 +5380,7 @@ function help.print(topic)
         for _, c in ipairs(h[3]) do names[#names + 1] = (c[1]:match('^(%S+)')) end
         windower.add_to_chat(207, ('  %-9s %s'):format(h[1], table.concat(names, ', ')))
     end
-    windower.add_to_chat(207, '  help all  every command at once')
+    windower.add_to_chat(207, '  help all  every command at once;  help crate  how //pf crate works')
 end
 
 -- //pf status: every setting on a few lines
@@ -5425,10 +5448,7 @@ cmd_parts[1] = function(cmd, args, rest)
         local clear = (sub == 'clear')
         local n = tonumber(clear and args[2] or args[1])
         local had = not clear and tonumber(((args[2] or ''):gsub(',', ''))) or nil
-        if not n or (not clear and not had) then
-            say('//pf crate <trial> <how many you handed in> [material], e.g. //pf crate 2900 12;  //pf crate clear <trial>')
-            return
-        end
+        if not n or (not clear and not had) then help.print('crate') return end
         if clear then
             waiting.trial_left(n, false); waiting.trial_mat(n, false)
             say('Trial ' .. n .. ': nothing counted in the crate now')

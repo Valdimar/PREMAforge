@@ -21,7 +21,7 @@ own, and shows the step after it: what it needs, how many you have and where to 
 - **Step cards** for every non-Empyrean step: the big pile (Alexandrite, Beitetsu, Byne Bills,
   Pluton...) as a big count with a gauge, then a NEEDS box with each item, key item and note.
 
-**Author:** Valdimar @ Phoenix  **Version:** 8.5 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
+**Author:** Valdimar @ Phoenix  **Version:** 8.6 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
 
 ## Install
 
@@ -452,6 +452,7 @@ well as Heavy Metal, Riftcinder, Riftdross and Riftborn Boulder (other families'
 trials). If you're on more than one, add the item's name (`//pf crate 2900 12 heavy`,
 `//pf crate 2467 30 dragua`). `//pf crate clear 2900` forgets it. The game's next
 *Trial 2900: ... objectives remain* line updates the same trial with the real count.
+`//pf help crate` (or `//pf crate` on its own) explains all this in chat.
 With `//pf where farm` or `abyssea`, the window still shows **anywhere** once every weapon you're
 building is on a material stage (Heavy Metal, Riftcinder, Riftdross, Riftborn Boulder), since
 those aren't farmed in Abyssea.
@@ -850,8 +851,8 @@ every **60 seconds** (`//pf every <seconds>`, `0` = changes only), plus `//pf re
 ## Commands
 
 `//pf`, `//premaforge` or `//prema`. `//pf help` lists them by topic, `//pf help <topic>` explains
-one topic (`weapons`, `window`, `tracking`, `alerts`, `general`), and `//pf help all` shows
-everything. Any toggle works with `on`, `off`, or nothing to flip it. A setting command with
+one topic (`weapons`, `window`, `tracking`, `alerts`, `general`), `//pf help crate` explains the
+crate command in detail, and `//pf help all` shows everything. Any toggle works with `on`, `off`, or nothing to flip it. A setting command with
 nothing after it (`size`, `width`, `pos`, `goal`, `every`, `where`) says its current value. A
 mistyped command suggests the ones it might be (`//pf tim` → `timer, time`).
 
@@ -863,7 +864,7 @@ mistyped command suggests the ones it might be (`//pf tim` → `timer, time`).
 | `scan` | Search your bags for weapons and add them as in progress |
 | `menu` | The weapon-type menu, to switch weapons (same as **Menu** in the header) |
 | `empy [on\|off]` | Show the Atma, Procs and Lights buttons and RED PROC outside Abyssea too (off: only in Abyssea zones) |
-| `crate <trial> <n> [material]` / `crate clear <trial>` | How many you already handed to the Delivery Crate for a trial (`crate 2900 12`), or forget it |
+| `crate <trial> <n> [item]` / `crate clear <trial>` | How many you already handed to the Delivery Crate for a trial (`crate 2900 12`), or forget it; `help crate` explains it |
 | `currency` | The last Currencies 2 reading (Gallimaufry, Escha Beads...), and ask the game again (once per 5 minutes, same as the button) |
 | `add <name\|type>` | Add a weapon: `add Rhongomiant`, `add polearm`, or just `//pf polearm` |
 | `remove <name\|type\|all>` | Take one weapon off the list, or all of them |
