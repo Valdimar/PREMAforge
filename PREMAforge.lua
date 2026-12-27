@@ -30,7 +30,7 @@ and the commands are split into three parts.
 -- Addon details Windower shows in //lua list, and the chat commands it answers to
 _addon.name     = 'PREMAforge'
 _addon.author   = 'Valdimar @ Phoenix'
-_addon.version  = '8.3'
+_addon.version  = '8.4'
 _addon.commands = {'pf', 'premaforge', 'prema'}
 
 -- Windower libraries: logger (chat helpers), config (XML settings files) and resources
@@ -1433,7 +1433,7 @@ local function count_drop(nm, have, kis)
     -- (8.1) A material handed in to the Delivery Crate in parts (Heavy Metal...): what the trial
     -- says is already in counts too, read from "Trial 2900: 1488 objectives remain."
     nm.deposited = nil
-    if nm.material and tall.mat_deposited then
+    if nm.material and not nm.task and tall.mat_deposited then
         local dep = tall.mat_deposited(nm)
         if dep > 0 then nm.deposited = dep; total = total + dep; nm.count = total end
     end
@@ -5414,6 +5414,8 @@ cmd_parts[1] = function(cmd, args, rest)
         refresh(); open_picker(); return
     -- //pf scan: search the bags for weapons and add them as in progress
     -- //pf currency: what Currencies 2 said last, and ask again
+    -- (8.4) Only the Delivery Crate materials (Heavy Metal, Riftcinder, Riftdross, Riftborn Boulder):
+    -- other families' steps (a Prime weapon's Gallimaufry at Gama-Shama...) aren't crate trials.
     -- (8.3) //pf crate <trial> <handed in> [material] | crate clear <trial>: what's already in
     -- the Delivery Crate for one trial, for hand-ins made before PREMAforge could see them
     elseif cmd == 'crate' then
@@ -5437,7 +5439,7 @@ cmd_parts[1] = function(cmd, args, rest)
         local cands, seen = {}, {}
         for _, g in ipairs(active_nms()) do
             local nm = g.nm
-            if nm.material and not g.later and not seen[nm.key] then
+            if nm.material and not nm.task and not g.later and not seen[nm.key] then
                 local fits = (q ~= '' and lc(nm.name):sub(1, #q) == q) or (q == '' and (not bound or bound == nm.key))
                 if fits then seen[nm.key] = true; cands[#cands + 1] = nm end
             end
@@ -6345,7 +6347,7 @@ do
                 end
                 -- (8.1) a material (Heavy Metal...) handed in toward a trial
                 for key, nm in pairs(NMS) do
-                    if nm.material and nm.drop_node and nm.drop_node.ids[it.id] then mat_crate = {key = key, at = os.clock()} end
+                    if nm.material and not nm.task and nm.drop_node and nm.drop_node.ids[it.id] then mat_crate = {key = key, at = os.clock()} end
                 end
             end
         end
@@ -6373,7 +6375,7 @@ do
                     local seen, cands = {}, {}
                     for _, g in ipairs(active_nms()) do
                         local nm = g.nm
-                        if nm.material and not g.later and (nm.goal or 0) >= left and not seen[nm.key] then
+                        if nm.material and not nm.task and not g.later and (nm.goal or 0) >= left and not seen[nm.key] then
                             seen[nm.key] = true; cands[#cands + 1] = nm.key
                         end
                     end

@@ -21,7 +21,7 @@ own, and shows the step after it: what it needs, how many you have and where to 
 - **Step cards** for every non-Empyrean step: the big pile (Alexandrite, Beitetsu, Byne Bills,
   Pluton...) as a big count with a gauge, then a NEEDS box with each item, key item and note.
 
-**Author:** Valdimar @ Phoenix  **Version:** 8.3 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
+**Author:** Valdimar @ Phoenix  **Version:** 8.4 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
 
 ## Install
 
@@ -445,7 +445,8 @@ handed to the crate (or, failing that, the one material you're on). When the tri
 the count goes back to your bags. Saved per character.
 `//pf crate 2900 12` says you've already handed in 12 toward Trial 2900 (for hand-ins made before
 PREMAforge could see them). Each trial is kept on its own, so several can run at once. The material
-is the one that trial is already tied to, else the one you're on; if you're on more than one, add
+is the one that trial is already tied to, else the one you're on (only the Delivery Crate
+materials count: Heavy Metal, Riftcinder, Riftdross, Riftborn Boulder); if you're on more than one, add
 its name (`//pf crate 2900 12 heavy`). `//pf crate clear 2900` forgets it. The game's next
 *Trial 2900: ... objectives remain* line updates the same trial with the real count.
 With `//pf where farm` or `abyssea`, the window still shows **anywhere** once every weapon you're
