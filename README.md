@@ -21,7 +21,7 @@ own, and shows the step after it: what it needs, how many you have and where to 
 - **Step cards** for every non-Empyrean step: the big pile (Alexandrite, Beitetsu, Byne Bills,
   Pluton...) as a big count with a gauge, then a NEEDS box with each item, key item and note.
 
-**Author:** Valdimar @ Phoenix  **Version:** 8.6 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
+**Author:** Valdimar @ Phoenix  **Version:** 8.7 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
 
 ## Install
 
@@ -86,6 +86,8 @@ On Linux or WSL: `sudo apt install g++-mingw-w64-i686`, then `sh plugin/build.sh
   is caught from the game's zone-out request, the server's zone-out, or your character vanishing
   from the game while the next zone loads) and
   during cutscenes (`hide_in_cutscene` in `data/settings_<Name>.xml`), like Job-HUD and InfoGear.
+  Talking to an NPC counts as a cutscene, except **Gorpa-Masorpa** (the Ambuscade reward vendor,
+  for Heavy Metal and the rest the later stages need): the windows stay up while you shop with him.
 - **Text is ASCII only**: the game font nui uses has no other characters. Anything else shows
   as `?`.
 - **If nui can't hook the game** (a game update it doesn't know yet), it draws nothing and says

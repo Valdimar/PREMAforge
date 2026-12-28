@@ -30,7 +30,7 @@ and the commands are split into three parts.
 -- Addon details Windower shows in //lua list, and the chat commands it answers to
 _addon.name     = 'PREMAforge'
 _addon.author   = 'Valdimar @ Phoenix'
-_addon.version  = '8.6'
+_addon.version  = '8.7'
 _addon.commands = {'pf', 'premaforge', 'prema'}
 
 -- Windower libraries: logger (chat helpers), config (XML settings files) and resources
@@ -3335,6 +3335,26 @@ end)
 windower.register_event('zone change', function()
     zoning_since, zoned_at = nil, os.clock()
 end)
+-- (8.7) NPCs the windows stay up for while you talk to them: Gorpa-Masorpa sells the Ambuscade
+-- rewards (Heavy Metal and the rest the later stages need), so the counts stay in view
+tall.KEEP_NPC = {['Gorpa-Masorpa'] = true}
+do
+    local okp, packets = pcall(require, 'packets')
+    windower.register_event('incoming chunk', function(id, data)
+        if (id ~= 0x032 and id ~= 0x034) or not okp then return end
+        local ok, p = pcall(packets.parse, 'incoming', data)
+        local mob = ok and p and p['NPC'] and windower.ffxi.get_mob_by_id(p['NPC'])
+        tall.talk_npc = mob and mob.name or nil
+    end)
+end
+function tall.keep_in_cutscene()
+    local n = tall.talk_npc
+    if not n then
+        local t = windower.ffxi.get_mob_by_target('t')
+        n = t and t.name
+    end
+    return n ~= nil and tall.KEEP_NPC[n] == true
+end
 windower.register_event('prerender', function()
     local now, wall = os.clock(), os.time()
     ui.tick()
@@ -3345,7 +3365,8 @@ windower.register_event('prerender', function()
     -- logged in, but your character isn't in the game's list: between zones
     local gone = me ~= nil and windower.ffxi.get_mob_by_target('me') == nil
     local zoning = gone or zoning_since ~= nil or (zoned_at ~= nil and now - zoned_at < 3)
-    ui.set_hidden(zoning or (settings.hide_in_cutscene and me ~= nil and me.status == 4))
+    if me and me.status ~= 4 then tall.talk_npc = nil end
+    ui.set_hidden(zoning or (settings.hide_in_cutscene and me ~= nil and me.status == 4 and not tall.keep_in_cutscene()))
 
     if now - target_clock > 0.2 then
         target_clock = now
