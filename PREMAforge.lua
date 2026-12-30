@@ -30,7 +30,7 @@ and the commands are split into three parts.
 -- Addon details Windower shows in //lua list, and the chat commands it answers to
 _addon.name     = 'PREMAforge'
 _addon.author   = 'Valdimar @ Phoenix'
-_addon.version  = '8.7'
+_addon.version  = '8.8'
 _addon.commands = {'pf', 'premaforge', 'prema'}
 
 -- Windower libraries: logger (chat helpers), config (XML settings files) and resources
@@ -87,6 +87,8 @@ local defaults = {
     line_h       = 17,      -- pixels per line of text (the game font's cell is 16; 16-24)
     text_only    = false,   -- plain text boxes instead of nui (//pf ui text)
     hide_in_cutscene = true,
+    -- (8.8) NPCs the windows stay up for while you talk to them (names, or the start of one; //pf keepnpc)
+    keep_npc     = 'Gorpa-Masorpa,Delivery Crate,Magian Moogle,Oboro',
     font         = 'Consolas',   -- the plain text boxes' font and size
     size         = 10,
     weapons      = '',      -- old shared list; weapons now live per character in data/<Name>.xml
@@ -1566,14 +1568,20 @@ function waiting.trial_mat(n, key)
 end
 -- How many of a material are already in the crate: its trial's total less what's left
 function tall.mat_deposited(nm)
+    nm.trials = nil
     if not char.data then return 0 end
     local dep = 0
     for n, key in pairs(waiting.trial_mat()) do
         if key == nm.key then
             local left = waiting.trial_left(n)
-            if left then dep = dep + math.max(0, (nm.goal or 0) - left) end
+            if left then
+                dep = dep + math.max(0, (nm.goal or 0) - left)
+                -- (8.8) the trial numbers, for the card
+                if n > 0 then nm.trials = nm.trials or {}; nm.trials[#nm.trials + 1] = n end
+            end
         end
     end
+    if nm.trials then table.sort(nm.trials) end
     return dep
 end
 -- How long until a time, readably ('now' when it's passed)
@@ -1984,7 +1992,8 @@ local function count_text(nm)
     local c = (nm.count or 0) >= goal and C.good or ((nm.count or 0) > 0 and C.warn or C.bad)
     local s = col(c, commas(nm.count) .. ' / ' .. commas(goal))
     if nm.deposited then
-        s = s .. col(C.dim, (' (%s in the crate)'):format(commas(nm.deposited)))
+        local tr = nm.trials and (', Trial ' .. table.concat(nm.trials, ', ')) or ''
+        s = s .. col(C.dim, (' (%s in the crate%s)'):format(commas(nm.deposited), tr))
     elseif (nm.count or 0) > (nm.count_inv or 0) and not (nm.main and nm.main.cur) then
         s = s .. col(C.dim, (' (%d in inv)'):format(nm.count_inv or 0))
     end
@@ -3337,7 +3346,16 @@ windower.register_event('zone change', function()
 end)
 -- (8.7) NPCs the windows stay up for while you talk to them: Gorpa-Masorpa sells the Ambuscade
 -- rewards (Heavy Metal and the rest the later stages need), so the counts stay in view
-tall.KEEP_NPC = {['Gorpa-Masorpa'] = true}
+-- (8.8) plus the Delivery Crate, the Magian Moogles and Oboro, where the upgrades happen; the
+-- list is per character (settings.keep_npc) and a name matches anything starting with it
+function tall.keep_list()
+    local t = {}
+    for n in tostring(settings.keep_npc or ''):gmatch('[^,]+') do
+        n = n:gsub('^%s+', ''):gsub('%s+$', '')
+        if n ~= '' then t[#t + 1] = n end
+    end
+    return t
+end
 do
     local okp, packets = pcall(require, 'packets')
     windower.register_event('incoming chunk', function(id, data)
@@ -3353,7 +3371,12 @@ function tall.keep_in_cutscene()
         local t = windower.ffxi.get_mob_by_target('t')
         n = t and t.name
     end
-    return n ~= nil and tall.KEEP_NPC[n] == true
+    if not n then return false end
+    n = n:lower()
+    for _, k in ipairs(tall.keep_list()) do
+        if n:sub(1, #k) == k:lower() then return true end
+    end
+    return false
 end
 windower.register_event('prerender', function()
     local now, wall = os.clock(), os.time()
@@ -5326,6 +5349,7 @@ help.TOPICS = {
         {'kills | kills reset [nm]', 'kills and drops per NM (for the estimate) / clear the log'},
         {'time [minutes|clear]', 'Abyssea time: say it, set it, or clear it'},
         {'mark [nm] | mark list | mark clear <nm>', 'save a ??? spot for distance and direction'},
+        {'keepnpc [add|remove <name>]', 'NPCs the windows stay up for while you talk to them (Gorpa-Masorpa, Delivery Crate...)'},
         {'near [on|off|<seconds>]', 'nearest conflux (alone: say it now)'},
     }},
     {'alerts', 'Alerts', {
@@ -5905,6 +5929,38 @@ cmd_parts[3] = function(cmd, args, rest)
         render()
         return
     -- //pf mark [nm] | mark list | mark clear <nm>
+    -- (8.8) //pf keepnpc | keepnpc add <name> | keepnpc remove <name> | keepnpc reset
+    elseif cmd == 'keepnpc' or cmd == 'keepnpcs' then
+        local sub, name = lc(args[1]), table.concat(args, ' ', 2)
+        local list = tall.keep_list()
+        local function save_list(l)
+            settings.keep_npc = table.concat(l, ',')
+            save_settings()
+        end
+        if sub == 'add' and name ~= '' then
+            for _, k in ipairs(list) do
+                if lc(k) == lc(name) then say(k .. ' is already on the list') return end
+            end
+            list[#list + 1] = name
+            save_list(list)
+            say('the windows stay up while you talk to ' .. name)
+        elseif (sub == 'remove' or sub == 'del' or sub == 'delete') and name ~= '' then
+            local out, gone = {}, nil
+            for _, k in ipairs(list) do
+                if not gone and lc(k):sub(1, #name) == lc(name) then gone = k else out[#out + 1] = k end
+            end
+            if not gone then say('"' .. name .. '" is not on the list (//pf keepnpc)') return end
+            save_list(out)
+            say(gone .. ' taken off: the windows hide again while you talk to it')
+        elseif sub == 'reset' then
+            settings.keep_npc = 'Gorpa-Masorpa,Delivery Crate,Magian Moogle,Oboro'
+            save_settings()
+            say('keepnpc back to: Gorpa-Masorpa, Delivery Crate, Magian Moogle, Oboro')
+        else
+            say('the windows stay up while you talk to: ' .. (#list > 0 and table.concat(list, ', ') or 'nobody')
+                .. '  (//pf keepnpc add|remove <name>, reset; a name matches anything starting with it)')
+        end
+        return
     elseif cmd == 'mark' then
         -- //pf mark [name] | mark list | mark clear <name>
         local zone = zone_name_now()

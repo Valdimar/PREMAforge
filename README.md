@@ -21,7 +21,7 @@ own, and shows the step after it: what it needs, how many you have and where to 
 - **Step cards** for every non-Empyrean step: the big pile (Alexandrite, Beitetsu, Byne Bills,
   Pluton...) as a big count with a gauge, then a NEEDS box with each item, key item and note.
 
-**Author:** Valdimar @ Phoenix  **Version:** 8.7 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
+**Author:** Valdimar @ Phoenix  **Version:** 8.8 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
 
 ## Install
 
@@ -86,8 +86,11 @@ On Linux or WSL: `sudo apt install g++-mingw-w64-i686`, then `sh plugin/build.sh
   is caught from the game's zone-out request, the server's zone-out, or your character vanishing
   from the game while the next zone loads) and
   during cutscenes (`hide_in_cutscene` in `data/settings_<Name>.xml`), like Job-HUD and InfoGear.
-  Talking to an NPC counts as a cutscene, except **Gorpa-Masorpa** (the Ambuscade reward vendor,
-  for Heavy Metal and the rest the later stages need): the windows stay up while you shop with him.
+  Talking to an NPC counts as a cutscene, except for the NPCs where the upgrades happen, so your
+  counts stay in view: **Gorpa-Masorpa** (the Ambuscade reward vendor), the **Delivery Crate**, the
+  **Magian Moogles** and **Oboro**. `//pf keepnpc` lists them, `//pf keepnpc add <name>` /
+  `remove <name>` change the list and `//pf keepnpc reset` puts it back. A name matches any NPC
+  whose name starts with it (`Magian Moogle` covers every Magian Moogle). Saved per character.
 - **Text is ASCII only**: the game font nui uses has no other characters. Anything else shows
   as `?`.
 - **If nui can't hook the game** (a game update it doesn't know yet), it draws nothing and says
@@ -442,7 +445,8 @@ forums when those upgrades came out, so check them against the Magian moogle.
 **Handing it in parts.** The Delivery Crate takes the items a few at a time (the NM drops for
 Lv80-90 as well as these materials), and the log says
 what's left (*Trial 2900: 1488 objectives remain.*). PREMAforge reads that line, so the count is
-what's in your bags plus what's already in the crate (`1,212 / 1,500 (12 in the crate)`), and it
+what's in your bags plus what's already in the crate (`1,212 / 1,500 (12 in the crate, Trial 2900)`,
+with the trial's number so you know which one it is at the moogle), and it
 doesn't drop when you hand some in. It knows which material the trial is for from what you just
 handed to the crate (or, failing that, the one material you're on). When the trial is complete,
 the count goes back to your bags. Saved per character.
@@ -910,6 +914,7 @@ mistyped command suggests the ones it might be (`//pf tim` → `timer, time`).
 | `time [minutes\|clear]` | Abyssea time: say it, set it, or clear it |
 | `mark [nm]` / `mark list` / `mark clear <nm>` | Save a ??? spot for distance and direction |
 | `near [on\|off\|<seconds>]` | Nearest conflux; alone, says it in chat |
+| `keepnpc [add\|remove <name>\|reset]` | NPCs the windows stay up for while you talk to them |
 
 ### Alerts
 
