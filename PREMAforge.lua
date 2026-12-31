@@ -30,7 +30,7 @@ and the commands are split into three parts.
 -- Addon details Windower shows in //lua list, and the chat commands it answers to
 _addon.name     = 'PREMAforge'
 _addon.author   = 'Valdimar @ Phoenix'
-_addon.version  = '8.8'
+_addon.version  = '8.9'
 _addon.commands = {'pf', 'premaforge', 'prema'}
 
 -- Windower libraries: logger (chat helpers), config (XML settings files) and resources
@@ -1441,7 +1441,9 @@ local function count_drop(nm, have, kis)
     end
     if not nm.task then nm.sig = total return end
     local sig, ready, met, countable = {}, true, 0, 0
+    local marks = tall.req_marks and tall.req_marks() or {}
     for _, r in ipairs(nm.reqs) do
+        r.marked = marks[nm.key .. ':' .. (tall.req_label(r) or '')] or nil
         if r.item then
             r.have, r.inv, r.unknown, r.stored_n, r.skipped = 0, 0, nil, nil, nil
             if r.geas then
@@ -1473,12 +1475,15 @@ local function count_drop(nm, have, kis)
                     if o.item == r.unless and (o.have or 0) > 0 then r.skipped = true end
                 end
             end
+            -- (8.9) marked done by hand: counts as all there
+            if r.marked then r.have, r.unknown = math.max(r.have, r.n or 1), nil end
             countable = countable + 1
             if r.skipped or r.have >= (r.n or 1) then met = met + 1 else ready = false end
             sig[#sig + 1] = r.have
         elseif r.ki then
             r.have = 0
             for id in pairs(r.node.ids) do if kis and kis[id] then r.have = 1 end end
+            if r.marked then r.have = 1 end
         end
     end
     nm.ready, nm.met, nm.countable = ready and countable > 0, met, countable
@@ -1584,6 +1589,24 @@ function tall.mat_deposited(nm)
     if nm.trials then table.sort(nm.trials) end
     return dep
 end
+-- (8.9) Requirements marked done by hand (//pf done): handed in to an NPC already, so they're no
+-- longer in your bags (30,000 Alexandrite to Paparoon...). Per character, "<step key>:<label>|..."
+function tall.req_marks()
+    local t = {}
+    for k in tostring(char.data and char.data.req_done or ''):gmatch('[^|]+') do t[k] = true end
+    return t
+end
+function tall.req_mark(key, label, on)
+    if not char.data then return end
+    local t = tall.req_marks()
+    t[key .. ':' .. label] = on or nil
+    local parts = {}
+    for k in pairs(t) do parts[#parts + 1] = k end
+    table.sort(parts)
+    char.data.req_done = table.concat(parts, '|')
+    config.save(char.data, 'all')
+end
+function tall.req_label(r) return r.item or r.ki or r.text end
 -- How long until a time, readably ('now' when it's passed)
 function waiting.left(at)
     local sec = (at or 0) - os.time()
@@ -2592,6 +2615,7 @@ end
 local function req_state(r)
     local n, have = r.n or 1, r.have or 0
     if r.skipped then return true, 'not needed' end
+    if r.marked then return true, 'done' end
     if r.unknown then return false, '? / ' .. commas(n) end
     local ok = have >= n
     return ok, (n > 1) and (commas(have) .. ' / ' .. commas(n)) or (ok and 'have' or 'need')
@@ -2875,9 +2899,10 @@ local function render_task_card(d, g, W)
         else
             for i, l in ipairs(wrap(r.text, W - 40)) do
                 local row = {}
-                if i == 1 then row[1] = {at = 7, mark = RGB.dim, size = 5} end
-                row[#row + 1] = {at = 22, m = col(C.text, l)}
-                d:row(row, {plain = (i == 1 and col(C.dim, ' -  ') or '    ') .. col(C.text, l)})
+                if i == 1 then row[1] = {at = 7, mark = r.marked and RGB.good or RGB.dim, size = 5} end
+                row[#row + 1] = {at = 22, m = col(r.marked and C.good or C.text, l)}
+                if i == 1 and r.marked then row[#row + 1] = {m = col(C.good, 'done'), align = 'right'} end
+                d:row(row, {plain = (i == 1 and (r.marked and col(C.good, '[x] ') or col(C.dim, ' -  ')) or '    ') .. col(r.marked and C.good or C.text, l)})
             end
         end
     end
@@ -5312,6 +5337,7 @@ help.TOPICS = {
         {'scan', 'search your bags for weapons and add them as in progress'},
         {'menu', 'the weapon-type menu, to switch weapons (or click Menu in the header)'},
         {'currency', 'Gallimaufry, Escha Beads and the rest from Currencies 2 (asks again, once per 5 min)'},
+        {'done <requirement> [weapon] | undone ...', 'mark a step\'s requirement done by hand, e.g. done alexandrite (handed to Paparoon)'},
         {'crate <trial> <handed in> [item] | crate clear <trial>', 'what you already handed to the Delivery Crate for a trial (crate 2900 12; help crate)'},
         {'add <name|[family] type>', 'add a weapon: add Apocalypse, add relic scythe (or just //pf apocalypse)'},
         {'remove <name|type|all>', 'take one weapon off, or all of them'},
@@ -5929,6 +5955,66 @@ cmd_parts[3] = function(cmd, args, rest)
         render()
         return
     -- //pf mark [nm] | mark list | mark clear <nm>
+    -- (8.9) //pf done <requirement> [weapon] | undone <requirement> [weapon] | done: mark a step's
+    -- requirement done by hand, for things handed in to an NPC (Alexandrite to Paparoon)
+    elseif cmd == 'done' or cmd == 'undone' then
+        if not char.data then say('log in first') return end
+        local on = cmd == 'done'
+        -- every requirement on the steps you're on now
+        local cands = {}
+        for _, g in ipairs(active_nms()) do
+            if g.nm.task and not g.later then
+                for _, r in ipairs(g.nm.reqs) do
+                    local label = tall.req_label(r)
+                    if label then cands[#cands + 1] = {nm = g.nm, r = r, label = label, ws = g.ws or {}} end
+                end
+            end
+        end
+        if #args == 0 then
+            local any = false
+            for _, c in ipairs(cands) do
+                if c.r.marked then
+                    any = true
+                    local names = {}
+                    for _, w in ipairs(c.ws) do names[#names + 1] = w.name end
+                    say(('done by hand: %s  (%s, %s)'):format(c.label, table.concat(names, ', '), c.nm.stage or ''))
+                end
+            end
+            if not any then say('nothing marked done by hand.  //pf done <requirement> [weapon], e.g. //pf done alexandrite') end
+            return
+        end
+        -- the requirement's start, then (optionally) the weapon's start: try the longest
+        -- requirement first, so "done alexandrite carnwenhan" and "done alexandrite" both work
+        local hits
+        for cut = #args, 1, -1 do
+            local rq = lc(table.concat(args, ' ', 1, cut))
+            local wq = lc(table.concat(args, ' ', cut + 1))
+            local h = {}
+            for _, c in ipairs(cands) do
+                if lc(c.label):sub(1, #rq) == rq then
+                    local wfit = (wq == '')
+                    for _, w in ipairs(c.ws) do if lc(w.name):sub(1, #wq) == wq then wfit = true end end
+                    if wfit then h[#h + 1] = c end
+                end
+            end
+            if #h > 0 then hits = h break end
+        end
+        if not hits then say('"' .. rest .. '" is not a requirement on a step you\'re on now (Mythic, Relic, Prime... steps)') return end
+        if #hits > 1 then
+            local names = {}
+            for _, c in ipairs(hits) do
+                for _, w in ipairs(c.ws) do names[#names + 1] = c.label:sub(1, 30) .. ' (' .. w.name .. ')' end
+            end
+            say('which one? ' .. table.concat(names, ' / ') .. '  (add the weapon: //pf ' .. cmd .. ' <requirement> <weapon>)')
+            return
+        end
+        local c = hits[1]
+        tall.req_mark(c.nm.key, c.label, on)
+        local names = {}
+        for _, w in ipairs(c.ws) do names[#names + 1] = w.name end
+        say(('%s: %s %s'):format(table.concat(names, ', '), c.label:sub(1, 60),
+            on and 'marked done (//pf undone to take it back)' or 'no longer marked done'))
+        refresh(); return
     -- (8.8) //pf keepnpc | keepnpc add <name> | keepnpc remove <name> | keepnpc reset
     elseif cmd == 'keepnpc' or cmd == 'keepnpcs' then
         local sub, name = lc(args[1]), table.concat(args, ' ', 2)

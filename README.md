@@ -21,7 +21,7 @@ own, and shows the step after it: what it needs, how many you have and where to 
 - **Step cards** for every non-Empyrean step: the big pile (Alexandrite, Beitetsu, Byne Bills,
   Pluton...) as a big count with a gauge, then a NEEDS box with each item, key item and note.
 
-**Author:** Valdimar @ Phoenix  **Version:** 8.8 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
+**Author:** Valdimar @ Phoenix  **Version:** 8.9 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
 
 ## Install
 
@@ -271,6 +271,13 @@ and nothing owned means the first step. `//pf stage <step> <weapon>` sets it by 
 elsewhere). Key items are checked too. Currencies come from the game's **Currencies 2** menu
 (below). Some things can't be counted and are shown as notes: Dynamis currency trades you've
 already made, job points, Magian trial progress (kills or weapon skills), and Geas Fete fights.
+
+**Done by hand.** Something you've already handed in to an NPC isn't in your bags any more, so the
+card can't see it (30,000 Alexandrite to Paparoon, say). `//pf done alexandrite` marks that
+requirement done on the step you're on: it shows green with `done`, and counts as there. Add the
+weapon if more than one fits (`//pf done alexandrite carnwenhan`). It works for items, key items
+and the text lines too (`//pf done captain`). `//pf undone alexandrite` takes it back, and
+`//pf done` on its own lists what's marked. Saved per character.
 
 ### Currencies 2
 
@@ -870,6 +877,7 @@ mistyped command suggests the ones it might be (`//pf tim` → `timer, time`).
 | `scan` | Search your bags for weapons and add them as in progress |
 | `menu` | The weapon-type menu, to switch weapons (same as **Menu** in the header) |
 | `empy [on\|off]` | Show the Atma, Procs and Lights buttons and RED PROC outside Abyssea too (off: only in Abyssea zones) |
+| `done <requirement> [weapon]` / `undone ...` | Mark a step's requirement done by hand, e.g. `done alexandrite` after handing it to Paparoon; `done` alone lists them |
 | `crate <trial> <n> [item]` / `crate clear <trial>` | How many you already handed to the Delivery Crate for a trial (`crate 2900 12`), or forget it; `help crate` explains it |
 | `currency` | The last Currencies 2 reading (Gallimaufry, Escha Beads...), and ask the game again (once per 5 minutes, same as the button) |
 | `add <name\|type>` | Add a weapon: `add Rhongomiant`, `add polearm`, or just `//pf polearm` |
