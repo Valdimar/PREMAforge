@@ -30,7 +30,7 @@ and the commands are split into three parts.
 -- Addon details Windower shows in //lua list, and the chat commands it answers to
 _addon.name     = 'PREMAforge'
 _addon.author   = 'Valdimar @ Phoenix'
-_addon.version  = '9.1'
+_addon.version  = '9.2'
 _addon.commands = {'pf', 'premaforge', 'prema'}
 
 -- Windower libraries: logger (chat helpers), config (XML settings files) and resources
@@ -3088,10 +3088,14 @@ local function render_task_card(d, g, W)
                 if not per then
                     d:row({{at = 22, m = col(C.dim, 'zone once to read your Assault log')}})
                 else
+                    -- (9.2) the squares start in one column, past the longest area name
+                    local sx = 0
+                    for _, name in ipairs(tall.ASSAULT_AREAS) do sx = math.max(sx, ui.width(name)) end
+                    sx = 22 + sx + 10
                     for a, name in ipairs(tall.ASSAULT_AREAS) do
                         local row = {{at = 22, m = col(per[a].n >= 10 and C.good or C.text, name)}}
                         for m = 1, 10 do
-                            row[#row + 1] = {at = 128 + (m - 1) * 11, mark = per[a].bits[m] and RGB.good or RGB.off, size = 8}
+                            row[#row + 1] = {at = sx + (m - 1) * 11, mark = per[a].bits[m] and RGB.good or RGB.off, size = 8}
                         end
                         row[#row + 1] = {m = col(per[a].n >= 10 and C.good or C.dim, per[a].n .. '/10'), align = 'right'}
                         d:row(row, {plain = col(C.text, pad(name, 16)) .. ' ' .. per[a].n .. '/10'})

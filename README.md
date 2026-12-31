@@ -21,7 +21,7 @@ own, and shows the step after it: what it needs, how many you have and where to 
 - **Step cards** for every non-Empyrean step: the big pile (Alexandrite, Beitetsu, Byne Bills,
   Pluton...) as a big count with a gauge, then a NEEDS box with each item, key item and note.
 
-**Author:** Valdimar @ Phoenix  **Version:** 9.1 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
+**Author:** Valdimar @ Phoenix  **Version:** 9.2 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
 
 ## Install
 
@@ -289,8 +289,8 @@ themselves when it's done. The one being followed is shown in orange with `>`. S
   **W. Areuhat** your **Nyzul Tokens** (150,000, Zasshal in Whitegate), until you hold the item.
   These come from the game's Currencies 1 menu, read along with Currencies 2.
 - **Every Assault mission** shows the Assault log like the Limbus tracker: a row per area
-  (Leujaoam, Mamool Ja T.G., Lebros Cavern, Periqia, Ilrusi Atoll) with ten squares, green when
-  done, and `N of 50 done`. The game sends the log when you log in or zone, so zone once if it says
+  (Leujaoam, Mamool Ja T.G., Lebros Cavern, Periqia, Ilrusi Atoll) with ten squares lined up in one
+  column, green when done, and `N of 50 done`. The game sends the log when you log in or zone, so zone once if it says
   so. `//pf done every` marks it done by hand.
 - **Zeni NM items:** Tinnin's Fang, Sarameya's Hide and Tyger's Tail are one row, `Zeni NM items
   1 / 3`, counted from your bags (each one still counts on its own toward the step). Following it,
