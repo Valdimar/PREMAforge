@@ -21,7 +21,7 @@ own, and shows the step after it: what it needs, how many you have and where to 
 - **Step cards** for every non-Empyrean step: the big pile (Alexandrite, Beitetsu, Byne Bills,
   Pluton...) as a big count with a gauge, then a NEEDS box with each item, key item and note.
 
-**Author:** Valdimar @ Phoenix  **Version:** 9.3 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
+**Author:** Valdimar @ Phoenix  **Version:** 9.4 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
 
 ## Install
 
@@ -293,7 +293,9 @@ themselves when it's done. The one being followed is shown in orange with `>`. S
   Journal, Lebros Chronicle, Periqia Diary, Ilrusi Ledger). The log keeps the record itself (the
   10 marks in its help text), so PREMAforge reads it from the log items in your bags, like the
   Limbus tracker: a row per area with ten squares lined up in one column, green when recorded,
-  `N/10` (or `no log`), and `N of 50 done`. Assaults you did before getting the logs don't count,
+  `N/10` (or `no log`), and `N of 50 done`. The squares fill left to right by rank, one per
+  mission, from Private Second Class to First Lieutenant (BG Wiki's Assault Missions Chart), and
+  under each unfinished area is the next one to record (`next: Orichalcum Survey (PFC)`). Assaults you did before getting the logs don't count,
   and aren't shown. `//pf ledgers` lists the five logs with their raw item data, to check the
   count against the help text. `//pf done every` marks it done by hand.
 - **Zeni NM items:** Tinnin's Fang, Sarameya's Hide and Tyger's Tail are one row, `Zeni NM items

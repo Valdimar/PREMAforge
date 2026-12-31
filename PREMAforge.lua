@@ -30,7 +30,7 @@ and the commands are split into three parts.
 -- Addon details Windower shows in //lua list, and the chat commands it answers to
 _addon.name     = 'PREMAforge'
 _addon.author   = 'Valdimar @ Phoenix'
-_addon.version  = '9.3'
+_addon.version  = '9.4'
 _addon.commands = {'pf', 'premaforge', 'prema'}
 
 -- Windower libraries: logger (chat helpers), config (XML settings files) and resources
@@ -2672,11 +2672,34 @@ end
 -- record itself: its help text shows a row of 10 marks. So the count comes from the five log
 -- items in your bags (their item data), not from the game's list of Assaults you've ever done.
 tall.ASSAULT_LOGS = {'Leujaoam Log', 'Mamool Ja Journal', 'Lebros Chronicle', 'Periqia Diary', 'Ilrusi Ledger'}
+tall.ASSAULT_LONG = {'Leujaoam observation log', 'Mamool Ja battle journal', 'Lebros exploration chronicle',
+    'Periqia adventure diary', 'Ilrusi travel ledger'}
+-- (9.4) each area's ten missions, Private Second Class to First Lieutenant (BG Wiki's Assault
+-- Missions Chart). The squares go left to right in this order.
+tall.ASSAULT_RANKS = {'PSC', 'PFC', 'SP', 'LC', 'C', 'S', 'SM', 'CS', 'SL', 'FL'}
+tall.ASSAULT_MISSIONS = {
+    {'Leujaoam Cleansing', 'Orichalcum Survey', 'Escort Professor Chanoix', 'Shanarha Grass Conservation',
+     'Counting Sheep', 'Supplies Recovery', 'Azure Experiments', 'Imperial Code', 'Red Versus Blue', 'Bloody Rondo'},
+    {'Imperial Agent Rescue', 'Preemptive Strike', 'Sagelord Elimination', 'Breaking Morale', 'The Double Agent',
+     'Imperial Treasure Retrieval', 'Blitzkrieg', 'Marids in the Mist', 'Azure Ailments', 'The Susanoo Shuffle'},
+    {'Excavation Duty', 'Lebros Supplies', 'Troll Fugitives', 'Evade and Escape', 'Siegemaster Assassination',
+     'Apkallu Breeding', 'Wamoura Farm Raid', 'Egg Conservation', 'Operation: Black Pearl', 'Better Than One'},
+    {'Seagull Grounded', 'Requiem', 'Saving Private Ryaaf', 'Shooting Down the Baron', 'Building Bridges',
+     'Stop the Bloodshed', 'Defuse the Threat', 'Operation: Snake Eyes', 'Wake the Puppet', 'The Price is Right'},
+    {'Golden Salvage', 'Lamia No.13', 'Extermination', 'Demolition Duty', 'Searat Salvation', 'Apkallu Seizure',
+     'Lost and Found', 'Deserter', 'Desperately Seeking Cephalopods', "Bellerophon's Bliss"},
+}
+-- the first mission not recorded yet in an area: name, rank
+function tall.assault_next(per, a)
+    for m = 1, 10 do
+        if not per[a].bits[m] then return tall.ASSAULT_MISSIONS[a][m], tall.ASSAULT_RANKS[m] end
+    end
+end
 tall.ledger_ext = {}     -- area index -> the log's raw item data, from the last bag search
 function tall.ledger_ids()
     if tall.ledger_id_set then return tall.ledger_id_set end
     local set, want = {}, {}
-    for a, name in ipairs(tall.ASSAULT_LOGS) do want[name:lower()] = a end
+    for a, name in ipairs(tall.ASSAULT_LOGS) do want[name:lower()] = a; want[tall.ASSAULT_LONG[a]:lower()] = a end
     for id, it in pairs(res.items) do
         local a = want[(it.en or ''):lower()] or want[(it.enl or ''):lower()]
         if a then set[id] = a end
@@ -2793,7 +2816,16 @@ function tall.next_action_raw(nm)
             if u then return 'check Currencies for your ' .. label end
             if fr.via then return ('get %s more %s (%s, %s)'):format(short(math.max(0, g - c)), label, fr.item, fr.via_where or '') end
             if fr.grp then return ('get %d more %s (%s)'):format(g - c, label, fr.group_where or '') end
-            if fr.assault then return ('%d Assault missions left (%s)'):format(g - c, 'Paparoon, Nashmau') end
+            if fr.assault then
+                local per = tall.assaults()
+                if per then
+                    for a, area in ipairs(tall.ASSAULT_AREAS) do
+                        local nx, rk = tall.assault_next(per, a)
+                        if nx and per[a].have then return ('%d Assaults left; next %s: %s (%s)'):format(g - c, area, nx, rk) end
+                    end
+                end
+                return 'get the five Assault logs from Paparoon (Nashmau G-7)'
+            end
             if fr.item and g > 1 then return 'get ' .. short(g - c) .. ' more ' .. label end
             if fr.item then return 'get ' .. label end
             if fr.ki then return 'get the key item ' .. label .. (fr.note and (' (' .. fr.note .. ')') or '') end
@@ -3123,6 +3155,11 @@ local function render_task_card(d, g, W)
                         end
                         row[#row + 1] = {m = col(per[a].n >= 10 and C.good or C.dim, per[a].have and (per[a].n .. '/10') or 'no log'), align = 'right'}
                         d:row(row, {plain = col(C.text, pad(name, 16)) .. ' ' .. per[a].n .. '/10'})
+                        -- (9.4) the next mission to record there, by rank
+                        local nx, rk = tall.assault_next(per, a)
+                        if nx and per[a].have then
+                            d:row({{at = 30, m = col(C.dim, tall.trunc('next: ' .. nx .. ' (' .. rk .. ')', W - 70))}})
+                        end
                     end
                     d:row({{at = 22, m = col(total >= 50 and C.good or C.dim, total .. ' of 50 done')}})
                 end
@@ -6191,6 +6228,11 @@ cmd_parts[3] = function(cmd, args, rest)
             local ext = tall.ledger_ext[a]
             local hex = ext and (ext:sub(1, 8):gsub('.', function(c) return ('%02X '):format(c:byte()) end)) or 'not in your bags'
             say(('%s: %s%s'):format(name, hex, (per and ext) and ('  -> ' .. per[a].n .. '/10') or ''))
+            if per and ext and per[a].n < 10 then
+                local left = {}
+                for m = 1, 10 do if not per[a].bits[m] then left[#left + 1] = tall.ASSAULT_RANKS[m] .. ' ' .. tall.ASSAULT_MISSIONS[a][m] end end
+                say('  still to record: ' .. table.concat(left, ', '))
+            end
         end
         return
     -- (9.0) //pf focus <step key> <n>: the NEEDS row you clicked becomes the one the card follows
