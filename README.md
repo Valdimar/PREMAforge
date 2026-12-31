@@ -21,7 +21,7 @@ own, and shows the step after it: what it needs, how many you have and where to 
 - **Step cards** for every non-Empyrean step: the big pile (Alexandrite, Beitetsu, Byne Bills,
   Pluton...) as a big count with a gauge, then a NEEDS box with each item, key item and note.
 
-**Author:** Valdimar @ Phoenix  **Version:** 8.9 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
+**Author:** Valdimar @ Phoenix  **Version:** 9.0 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
 
 ## Install
 
@@ -278,6 +278,20 @@ requirement done on the step you're on: it shows green with `done`, and counts a
 weapon if more than one fits (`//pf done alexandrite carnwenhan`). It works for items, key items
 and the text lines too (`//pf done captain`). `//pf undone alexandrite` takes it back, and
 `//pf done` on its own lists what's marked. Saved per character.
+
+**Which requirement the card follows.** A step with several things to get (the Mythic quests:
+Alexandrite, Balrahn's Eyepatch, W. Areuhat, the Assault log, the three Odyssey items) follows one
+of them at a time: the first one you don't have yet, or the one you click in NEEDS. The card's
+count, the PREMA Forge bar ("N to go") and the minimized line all show that one, and move on by
+themselves when it's done. The one being followed is shown in orange with `>`. Saved per character.
+
+- **Balrahn's Eyepatch** shows your **Therion Ichor** (100,000, Kilusha in Nashmau) and
+  **W. Areuhat** your **Nyzul Tokens** (150,000, Zasshal in Whitegate), until you hold the item.
+  These come from the game's Currencies 1 menu, read along with Currencies 2.
+- **Every Assault mission** shows the Assault log like the Limbus tracker: a row per area
+  (Leujaoam, Mamool Ja T.G., Lebros Cavern, Periqia, Ilrusi Atoll) with ten squares, green when
+  done, and `N of 50 done`. The game sends the log when you log in or zone, so zone once if it says
+  so. `//pf done every` marks it done by hand.
 
 ### Currencies 2
 
@@ -877,6 +891,7 @@ mistyped command suggests the ones it might be (`//pf tim` → `timer, time`).
 | `scan` | Search your bags for weapons and add them as in progress |
 | `menu` | The weapon-type menu, to switch weapons (same as **Menu** in the header) |
 | `empy [on\|off]` | Show the Atma, Procs and Lights buttons and RED PROC outside Abyssea too (off: only in Abyssea zones) |
+| `focus <step> <n>` | Follow requirement n of a step on its card and the bar (clicking a NEEDS row does this) |
 | `done <requirement> [weapon]` / `undone ...` | Mark a step's requirement done by hand, e.g. `done alexandrite` after handing it to Paparoon; `done` alone lists them |
 | `crate <trial> <n> [item]` / `crate clear <trial>` | How many you already handed to the Delivery Crate for a trial (`crate 2900 12`), or forget it; `help crate` explains it |
 | `currency` | The last Currencies 2 reading (Gallimaufry, Escha Beads...), and ask the game again (once per 5 minutes, same as the button) |

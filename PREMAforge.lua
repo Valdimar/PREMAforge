@@ -30,7 +30,7 @@ and the commands are split into three parts.
 -- Addon details Windower shows in //lua list, and the chat commands it answers to
 _addon.name     = 'PREMAforge'
 _addon.author   = 'Valdimar @ Phoenix'
-_addon.version  = '8.9'
+_addon.version  = '9.0'
 _addon.commands = {'pf', 'premaforge', 'prema'}
 
 -- Windower libraries: logger (chat helpers), config (XML settings files) and resources
@@ -805,7 +805,10 @@ local currency = (function()
     local M = {}
     -- the fields it keeps (names as in Windower's packets/fields.lua)
     local FIELDS = {'Gallimaufry', 'Escha Beads', 'Escha Silt', 'Bayld', 'Mweya Plasm Corpuscles',
-                    'Ghastly Stones Stored', 'Verdigris Stones Stored', 'Wailing Stones Stored'}
+                    'Ghastly Stones Stored', 'Verdigris Stones Stored', 'Wailing Stones Stored',
+                    -- (9.0) from Currencies 1 (packet 0x113, asked for with 0x10F): the Mythic
+                    -- quest items bought with them (Balrahn's Eyepatch, W. Areuhat)
+                    'Therion Ichor', 'Nyzul Tokens', 'Zeni', 'Imperial Standing'}
     local vals, at, last_req = {}, nil, 0
     local ok, packets = pcall(require, 'packets')
     if not ok then packets = nil end
@@ -833,6 +836,8 @@ local currency = (function()
         local w = M.wait()
         if w > 0 then return false, w end
         last_req = os.time()
+        -- (9.0) Currencies 1 as well (Therion Ichor, Nyzul Tokens...)
+        pcall(function() packets.inject(packets.new('outgoing', 0x10F, {})) end)
         return (pcall(function() packets.inject(packets.new('outgoing', 0x115, {})) end)), 0
     end
 
@@ -1484,6 +1489,14 @@ local function count_drop(nm, have, kis)
             r.have = 0
             for id in pairs(r.node.ids) do if kis and kis[id] then r.have = 1 end end
             if r.marked then r.have = 1 end
+        elseif r.assault and not r.marked and tall.assaults then
+            -- (9.0) the Assault log counts once it's been read: 50 missions
+            local _, total = tall.assaults()
+            if total then
+                countable = countable + 1
+                if total >= 50 then met = met + 1 else ready = false end
+                sig[#sig + 1] = total
+            end
         end
     end
     nm.ready, nm.met, nm.countable = ready and countable > 0, met, countable
@@ -2621,6 +2634,94 @@ local function req_state(r)
     return ok, (n > 1) and (commas(have) .. ' / ' .. commas(n)) or (ok and 'have' or 'need')
 end
 
+-- (9.0) The Assault log (Mythic: every Assault mission in the five logs). The game sends the
+-- missions you've completed in packet 0x056 (type 0x00C0, "Completed Assaults": a flag per
+-- mission), at login and when you zone. Read as ten missions per area, in this order. Kept
+-- per character as the flags in hex.
+tall.ASSAULT_AREAS = {'Leujaoam', 'Mamool Ja T.G.', 'Lebros Cavern', 'Periqia', 'Ilrusi Atoll'}
+do
+    local okp, packets = pcall(require, 'packets')
+    function tall.assault_read(data)
+        if not okp then return false end
+        local ok, p = pcall(packets.parse, 'incoming', data)
+        if not ok or type(p) ~= 'table' or p['Type'] ~= 0x00C0 or type(p['Completed Assaults']) ~= 'string' then return false end
+        local hex = (p['Completed Assaults']:gsub('.', function(c) return ('%02x'):format(c:byte()) end))
+        if not char.data or char.data.assaults == hex then return false end
+        char.data.assaults = hex
+        config.save(char.data, 'all')
+        return true
+    end
+end
+-- {done per area (5), total done} from the last reading, or nil before the first one
+function tall.assaults()
+    local hex = char.data and char.data.assaults
+    if not hex or hex == '' then return nil end
+    local per, total = {}, 0
+    for a = 1, 5 do
+        per[a] = {n = 0, bits = {}}
+        for m = 1, 10 do
+            local i = (a - 1) * 10 + (m - 1)
+            local byte = tonumber(hex:sub(math.floor(i / 8) * 2 + 1, math.floor(i / 8) * 2 + 2), 16) or 0
+            local on = math.floor(byte / 2 ^ (i % 8)) % 2 == 1
+            per[a].bits[m] = on
+            if on then per[a].n = per[a].n + 1; total = total + 1 end
+        end
+    end
+    return per, total
+end
+
+-- (9.0) The requirement a step's card follows: the one you clicked in NEEDS (saved per
+-- character), else the first one still to get. The card's count, the PREMA Forge bar and the
+-- minimized line all show that one. Returns the requirement and its count, goal, label, unknown.
+function tall.req_count(r)
+    if r.item then
+        local ok = req_state(r)
+        if r.via and not ok then
+            local v = currency.get(r.via)
+            return v or 0, r.via_n or 1, r.via, v == nil
+        end
+        return r.have or 0, r.n or 1, r.item, r.unknown
+    elseif r.ki then
+        return (r.have or 0) > 0 and 1 or 0, 1, r.ki
+    elseif r.assault then
+        local _, total = tall.assaults()
+        if r.marked then return 50, 50, 'Assault missions' end
+        return total or 0, 50, 'Assault missions', total == nil
+    end
+    return r.marked and 1 or 0, 1, r.text
+end
+function tall.req_ok(r)
+    if r.item then return (req_state(r)) end
+    if r.ki then return (r.have or 0) > 0 or r.marked end
+    if r.assault then
+        local c, g = tall.req_count(r)
+        return c >= g
+    end
+    return r.marked == true
+end
+function tall.focus(nm)
+    if not nm.task or not nm.reqs then return nil end
+    local saved = char.data and (',' .. tostring(char.data.req_focus or '')):match(',' .. nm.key:gsub('%p', '%%%0') .. '=(%d+)')
+    local i = tonumber(saved)
+    if i and nm.reqs[i] and not tall.req_ok(nm.reqs[i]) then return nm.reqs[i], i end
+    -- else the first one left that can be counted (plain text lines are skipped)
+    for k, r in ipairs(nm.reqs) do
+        if (r.item or r.ki or r.assault) and not tall.req_ok(r) then return r, k end
+    end
+    return nil
+end
+function tall.set_focus(key, i)
+    if not char.data then return end
+    local t = {}
+    for k, v in tostring(char.data.req_focus or ''):gmatch('([^=,]+)=(%d+)') do t[k] = v end
+    t[key] = i and tostring(i) or nil
+    local parts = {}
+    for k, v in pairs(t) do parts[#parts + 1] = k .. '=' .. v end
+    table.sort(parts)
+    char.data.req_focus = table.concat(parts, ',')
+    config.save(char.data, 'all')
+end
+
 -- A card's summary line: which weapon, which step, and what it takes
 --   "Rhongomiant - Lv80 - 50x 2Lf. Chloris Bud", "Bravura - Stage 1 - 3x 100 Byne Bill",
 --   "Apocalypse - Lv80 - Trial 1855", "Redemption, Rhongomiant - Lv80 - 50x ..."
@@ -2640,6 +2741,17 @@ function tall.next_action_raw(nm)
     local function plain(m) return (m:gsub('\\cs%(%d+,%d+,%d+%)', ''):gsub('\\cr', ''):gsub('%s+', ' '):gsub('^ ', ''):gsub(' $', '')) end
     if nm.task then
         if nm.ready then return 'everything is here: ' .. (nm.where or 'make the trade') end
+        -- (9.0) the requirement the card follows
+        local fr = tall.focus(nm)
+        if fr then
+            local c, g, label, u = tall.req_count(fr)
+            if u then return 'check Currencies for your ' .. label end
+            if fr.via then return ('get %s more %s (%s, %s)'):format(short(math.max(0, g - c)), label, fr.item, fr.via_where or '') end
+            if fr.assault then return ('%d Assault missions left (%s)'):format(g - c, 'Paparoon, Nashmau') end
+            if fr.item and g > 1 then return 'get ' .. short(g - c) .. ' more ' .. label end
+            if fr.item then return 'get ' .. label end
+            if fr.ki then return 'get the key item ' .. label .. (fr.note and (' (' .. fr.note .. ')') or '') end
+        end
         for _, r in ipairs(nm.reqs) do
             if r.item then
                 local ok = req_state(r)
@@ -2652,7 +2764,7 @@ function tall.next_action_raw(nm)
             elseif r.ki then
                 if (r.have or 0) == 0 then return 'get the key item ' .. r.ki .. (r.note and (' (' .. r.note .. ')') or '') end
             elseif r.text then
-                return r.text
+                if not r.marked then return r.text end
             end
         end
         return 'talk to ' .. (nm.where or 'the NPC')
@@ -2735,7 +2847,14 @@ end
 function tall.card_count(nm)
     local count, goal, unknown
     local tdone, ttotal, tleft = waiting.trial_progress(nm)
-    if nm.task then
+    local fr = nm.task and not nm.ready and tall.focus(nm)
+    if fr and (fr.via or (fr.n or 1) > 1 or fr.assault) then
+        -- (9.0) the requirement the card follows
+        local c, g, _, u = tall.req_count(fr)
+        count, goal, unknown = c, g, u
+    elseif fr and ttotal then count, goal = tdone, ttotal
+    elseif fr and (nm.countable or 0) > 0 then count, goal = nm.met or 0, nm.countable
+    elseif nm.task then
         if nm.main and (nm.main.n or 1) > 1 then count, goal, unknown = nm.count or 0, nm.goal, nm.main.unknown
         elseif ttotal then count, goal = tdone, ttotal
         elseif (nm.countable or 0) > 0 then count, goal = nm.met or 0, nm.countable end
@@ -2837,8 +2956,14 @@ local function render_task_card(d, g, W)
             .. (ttotal and ('  (' .. tdone .. ' / ' .. ttotal .. ')') or ''))}})
     end
     -- open: the step, where, and the full count
-    d:row({{at = 30, m = col(C.nm, nm.name)},
-           {m = big and col(C.dim, (main.unknown and '?' or commas(count)) .. ' / ' .. commas(nm.goal) .. ' ' .. main.item) or '', align = 'right'}})
+    local fr = tall.focus(nm)
+    local right = big and col(C.dim, (main.unknown and '?' or commas(count)) .. ' / ' .. commas(nm.goal) .. ' ' .. main.item) or ''
+    if fr and not nm.ready then
+        local c, g, label, u = tall.req_count(fr)
+        if g > 1 then right = col(C.dim, (u and '?' or commas(c)) .. ' / ' .. commas(g) .. ' ' .. label)
+        else right = col(C.dim, 'next: ' .. tall.trunc(label, 24)) end
+    end
+    d:row({{at = 30, m = col(C.nm, nm.name)}, {m = right, align = 'right'}})
     for _, l in ipairs(wrap(nm.where or '', W - 30)) do d:row({{at = 30, m = col(C.dim, l)}}) end
 
     -- NEEDS: one row per requirement
@@ -2849,15 +2974,30 @@ local function render_task_card(d, g, W)
     d:row({{m = col(C.pop, 'NEEDS')}, {m = summary, align = 'right'}, tall.btn(nk)},
           {plain = col(C.pop, 'NEEDS  ') .. summary .. col(C.dim, tall.is(nk) and '  [+]' or '  [-]'), action = {fold = nk}, button_only = true})
     if tall.is(nk) then d:box_end(); tall.notes(d, nm, W); return end   -- minimized: just the heading
-    for _, r in ipairs(nm.reqs) do
+    local focus_r = (not nm.ready) and tall.focus(nm)
+    for ri, r in ipairs(nm.reqs) do
+        -- (9.0) click a requirement and the card (and the bar) follow it
+        local pick = {cmd = 'pf focus ' .. nm.key .. ' ' .. ri}
+        local on = r == focus_r
         if r.item then
             local n, have = r.n or 1, r.have or 0
             local ok, right = req_state(r)
             local row = {{icon = first_id(r.node.ids), size = 16, grey = ok},
-                         {at = 22, m = col(ok and C.good or (have > 0 and C.warn or C.text), r.item)},
+                         {at = 22, m = col(ok and C.good or (on and C.pop or (have > 0 and C.warn or C.text)), r.item)},
                          {m = col(ok and C.good or (have > 0 and C.warn or C.dim), right), align = 'right'}}
             if n > 1 and not r.skipped then row[#row + 1] = {gauge = math.min(1, have / n), w = 46, c = ok and RGB.good or RGB.warn, align = 'right'} end
-            d:row(row, {plain = (ok and col(C.good, '[x] ') or col(C.dim, '[ ] ')) .. col(ok and C.dim or C.text, pad(r.item, 22)) .. ' ' .. right})
+            d:row(row, {action = (not ok) and pick or nil, hover = not ok,
+                        plain = (ok and col(C.good, '[x] ') or (on and col(C.pop, '>   ') or col(C.dim, '[ ] '))) .. col(ok and C.dim or C.text, pad(r.item, 22)) .. ' ' .. right})
+            -- bought with a currency: how much of it you have
+            if r.via and not ok then
+                local v = currency.get(r.via)
+                local vn = r.via_n or 1
+                d:row({{at = 22, m = col(on and C.pop or C.dim, r.via)},
+                       {m = col((v or 0) >= vn and C.good or C.dim, (v and commas(v) or '?') .. ' / ' .. commas(vn)), align = 'right'},
+                       {gauge = math.min(1, (v or 0) / vn), w = 46, c = (v or 0) >= vn and RGB.good or RGB.warn, align = 'right'}},
+                      {action = pick, hover = true})
+                if v == nil then d:row({{at = 22, m = col(C.dim, 'open Currencies in the main menu, or Check below')}}) end
+            end
             if r.geas then
                 -- the tiers: done ones in green, the rest with what's left
                 local tiers = geas.tiers(r.geas)
@@ -2890,19 +3030,39 @@ local function render_task_card(d, g, W)
             end
         elseif r.ki then
             local ok = (r.have or 0) > 0
-            d:row({{at = 5, mark = ok and RGB.good or RGB.off, size = 8},
-                   {at = 22, m = col(ok and C.good or C.text, r.ki)},
-                   {m = col(ok and C.good or C.dim, ok and 'have' or 'key item'), align = 'right'}})
+            d:row({{at = 5, mark = ok and RGB.good or (on and RGB.pop or RGB.off), size = 8},
+                   {at = 22, m = col(ok and C.good or (on and C.pop or C.text), r.ki)},
+                   {m = col(ok and C.good or C.dim, ok and 'have' or 'key item'), align = 'right'}},
+                  {action = (not ok) and pick or nil, hover = not ok})
             if not ok and r.note then
                 for _, l in ipairs(wrap(r.note, W - 40)) do d:row({{at = 22, m = col(C.dim, l)}}) end
             end
         else
+            local tok = tall.req_ok(r)
             for i, l in ipairs(wrap(r.text, W - 40)) do
                 local row = {}
-                if i == 1 then row[1] = {at = 7, mark = r.marked and RGB.good or RGB.dim, size = 5} end
-                row[#row + 1] = {at = 22, m = col(r.marked and C.good or C.text, l)}
-                if i == 1 and r.marked then row[#row + 1] = {m = col(C.good, 'done'), align = 'right'} end
-                d:row(row, {plain = (i == 1 and (r.marked and col(C.good, '[x] ') or col(C.dim, ' -  ')) or '    ') .. col(r.marked and C.good or C.text, l)})
+                if i == 1 then row[1] = {at = 7, mark = tok and RGB.good or (on and RGB.pop or RGB.dim), size = 5} end
+                row[#row + 1] = {at = 22, m = col(tok and C.good or (on and C.pop or C.text), l)}
+                if i == 1 and tok then row[#row + 1] = {m = col(C.good, 'done'), align = 'right'} end
+                d:row(row, {action = (r.assault and not tok) and pick or nil, hover = r.assault and not tok,
+                            plain = (i == 1 and (tok and col(C.good, '[x] ') or col(C.dim, ' -  ')) or '    ') .. col(tok and C.good or C.text, l)})
+            end
+            -- (9.0) the Assault log, like the Limbus tracker: ten squares per area
+            if r.assault and not r.marked then
+                local per, total = tall.assaults()
+                if not per then
+                    d:row({{at = 22, m = col(C.dim, 'zone once to read your Assault log')}})
+                else
+                    for a, name in ipairs(tall.ASSAULT_AREAS) do
+                        local row = {{at = 22, m = col(per[a].n >= 10 and C.good or C.text, name)}}
+                        for m = 1, 10 do
+                            row[#row + 1] = {at = 128 + (m - 1) * 11, mark = per[a].bits[m] and RGB.good or RGB.off, size = 8}
+                        end
+                        row[#row + 1] = {m = col(per[a].n >= 10 and C.good or C.dim, per[a].n .. '/10'), align = 'right'}
+                        d:row(row, {plain = col(C.text, pad(name, 16)) .. ' ' .. per[a].n .. '/10'})
+                    end
+                    d:row({{at = 22, m = col(total >= 50 and C.good or C.dim, total .. ' of 50 done')}})
+                end
             end
         end
     end
@@ -4041,7 +4201,9 @@ end
 
 -- Currencies 2: read every answer the game sends (opening the menu, or the Check button)
 windower.register_event('incoming chunk', function(id, data)
-    if id == 0x118 and currency.read(data) then mark() end
+    if (id == 0x118 or id == 0x113) and currency.read(data) then mark() end
+    -- (9.0) the Assault log: which missions you've completed (0x056, type 0x00C0)
+    if id == 0x056 and tall.assault_read and tall.assault_read(data) then mark() end
 end)
 -- Temprix's list arrived: count again and redraw
 geas.changed = function() before = nil; mark() end
@@ -5337,6 +5499,7 @@ help.TOPICS = {
         {'scan', 'search your bags for weapons and add them as in progress'},
         {'menu', 'the weapon-type menu, to switch weapons (or click Menu in the header)'},
         {'currency', 'Gallimaufry, Escha Beads and the rest from Currencies 2 (asks again, once per 5 min)'},
+        {'focus <step> <n>', 'follow that requirement on the card and the bar (or click it in NEEDS)'},
         {'done <requirement> [weapon] | undone ...', 'mark a step\'s requirement done by hand, e.g. done alexandrite (handed to Paparoon)'},
         {'crate <trial> <handed in> [item] | crate clear <trial>', 'what you already handed to the Delivery Crate for a trial (crate 2900 12; help crate)'},
         {'add <name|[family] type>', 'add a weapon: add Apocalypse, add relic scythe (or just //pf apocalypse)'},
@@ -5955,6 +6118,12 @@ cmd_parts[3] = function(cmd, args, rest)
         render()
         return
     -- //pf mark [nm] | mark list | mark clear <nm>
+    -- (9.0) //pf focus <step key> <n>: the NEEDS row you clicked becomes the one the card follows
+    elseif cmd == 'focus' then
+        local key, i = args[1], tonumber(args[2])
+        if not key or not NMS[key] or not NMS[key].task then return end
+        tall.set_focus(key, i)
+        refresh(); return
     -- (8.9) //pf done <requirement> [weapon] | undone <requirement> [weapon] | done: mark a step's
     -- requirement done by hand, for things handed in to an NPC (Alexandrite to Paparoon)
     elseif cmd == 'done' or cmd == 'undone' then
