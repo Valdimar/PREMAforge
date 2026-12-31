@@ -30,7 +30,7 @@ and the commands are split into three parts.
 -- Addon details Windower shows in //lua list, and the chat commands it answers to
 _addon.name     = 'PREMAforge'
 _addon.author   = 'Valdimar @ Phoenix'
-_addon.version  = '9.0'
+_addon.version  = '9.1'
 _addon.commands = {'pf', 'premaforge', 'prema'}
 
 -- Windower libraries: logger (chat helpers), config (XML settings files) and resources
@@ -1499,6 +1499,17 @@ local function count_drop(nm, have, kis)
             end
         end
     end
+    -- (9.1) requirements shown as one row (the three Zeni NM items): each still counts,
+    -- and each knows the others
+    local groups = {}
+    for _, r in ipairs(nm.reqs or {}) do
+        if r.group then
+            groups[r.group] = groups[r.group] or {}
+            local g = groups[r.group]
+            g[#g + 1] = r
+            r.grp = g
+        end
+    end
     nm.ready, nm.met, nm.countable = ready and countable > 0, met, countable
     nm.sig = table.concat(sig, ',')
     -- the big count is the main pile, whether it's an item or a currency
@@ -2674,6 +2685,12 @@ end
 -- character), else the first one still to get. The card's count, the PREMA Forge bar and the
 -- minimized line all show that one. Returns the requirement and its count, goal, label, unknown.
 function tall.req_count(r)
+    if r.grp then
+        -- (9.1) a group: how many of its items you have
+        local got = 0
+        for _, m in ipairs(r.grp) do if (req_state(m)) then got = got + 1 end end
+        return got, #r.grp, r.group
+    end
     if r.item then
         local ok = req_state(r)
         if r.via and not ok then
@@ -2691,6 +2708,10 @@ function tall.req_count(r)
     return r.marked and 1 or 0, 1, r.text
 end
 function tall.req_ok(r)
+    if r.grp then
+        local c, g = tall.req_count(r)
+        return c >= g
+    end
     if r.item then return (req_state(r)) end
     if r.ki then return (r.have or 0) > 0 or r.marked end
     if r.assault then
@@ -2747,6 +2768,7 @@ function tall.next_action_raw(nm)
             local c, g, label, u = tall.req_count(fr)
             if u then return 'check Currencies for your ' .. label end
             if fr.via then return ('get %s more %s (%s, %s)'):format(short(math.max(0, g - c)), label, fr.item, fr.via_where or '') end
+            if fr.grp then return ('get %d more %s (%s)'):format(g - c, label, fr.group_where or '') end
             if fr.assault then return ('%d Assault missions left (%s)'):format(g - c, 'Paparoon, Nashmau') end
             if fr.item and g > 1 then return 'get ' .. short(g - c) .. ' more ' .. label end
             if fr.item then return 'get ' .. label end
@@ -2978,8 +3000,21 @@ local function render_task_card(d, g, W)
     for ri, r in ipairs(nm.reqs) do
         -- (9.0) click a requirement and the card (and the bar) follow it
         local pick = {cmd = 'pf focus ' .. nm.key .. ' ' .. ri}
-        local on = r == focus_r
-        if r.item then
+        local on = r == focus_r or (r.grp and focus_r and focus_r.grp == r.grp)
+        if r.grp and r.grp[1] ~= r then
+            -- (9.1) shown on the group's row
+        elseif r.grp then
+            -- (9.1) one row for the group (the three Zeni NM items), counted from your bags
+            local c, g, label = tall.req_count(r)
+            local ok = c >= g
+            local gpick = {cmd = 'pf focus ' .. nm.key .. ' ' .. ri}
+            d:row({{icon = first_id(r.node.ids), size = 16, grey = ok},
+                   {at = 22, m = col(ok and C.good or (on and C.pop or (c > 0 and C.warn or C.text)), label)},
+                   {m = col(ok and C.good or (c > 0 and C.warn or C.dim), c .. ' / ' .. g), align = 'right'},
+                   {gauge = c / g, w = 46, c = ok and RGB.good or RGB.warn, align = 'right'}},
+                  {action = (not ok) and gpick or nil, hover = not ok,
+                   plain = (ok and col(C.good, '[x] ') or (on and col(C.pop, '>   ') or col(C.dim, '[ ] '))) .. col(ok and C.dim or C.text, pad(label, 22)) .. ' ' .. c .. ' / ' .. g})
+        elseif r.item then
             local n, have = r.n or 1, r.have or 0
             local ok, right = req_state(r)
             local row = {{icon = first_id(r.node.ids), size = 16, grey = ok},

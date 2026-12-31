@@ -21,7 +21,7 @@ own, and shows the step after it: what it needs, how many you have and where to 
 - **Step cards** for every non-Empyrean step: the big pile (Alexandrite, Beitetsu, Byne Bills,
   Pluton...) as a big count with a gauge, then a NEEDS box with each item, key item and note.
 
-**Author:** Valdimar @ Phoenix  **Version:** 9.0 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
+**Author:** Valdimar @ Phoenix  **Version:** 9.1 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
 
 ## Install
 
@@ -280,7 +280,7 @@ and the text lines too (`//pf done captain`). `//pf undone alexandrite` takes it
 `//pf done` on its own lists what's marked. Saved per character.
 
 **Which requirement the card follows.** A step with several things to get (the Mythic quests:
-Alexandrite, Balrahn's Eyepatch, W. Areuhat, the Assault log, the three Odyssey items) follows one
+Alexandrite, Balrahn's Eyepatch, W. Areuhat, the Assault log, the Zeni NM items) follows one
 of them at a time: the first one you don't have yet, or the one you click in NEEDS. The card's
 count, the PREMA Forge bar ("N to go") and the minimized line all show that one, and move on by
 themselves when it's done. The one being followed is shown in orange with `>`. Saved per character.
@@ -292,6 +292,9 @@ themselves when it's done. The one being followed is shown in orange with `>`. S
   (Leujaoam, Mamool Ja T.G., Lebros Cavern, Periqia, Ilrusi Atoll) with ten squares, green when
   done, and `N of 50 done`. The game sends the log when you log in or zone, so zone once if it says
   so. `//pf done every` marks it done by hand.
+- **Zeni NM items:** Tinnin's Fang, Sarameya's Hide and Tyger's Tail are one row, `Zeni NM items
+  1 / 3`, counted from your bags (each one still counts on its own toward the step). Following it,
+  the bar shows how many are left.
 
 ### Currencies 2
 
