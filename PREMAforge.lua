@@ -30,7 +30,7 @@ and the commands are split into three parts.
 -- Addon details Windower shows in //lua list, and the chat commands it answers to
 _addon.name     = 'PREMAforge'
 _addon.author   = 'Valdimar @ Phoenix'
-_addon.version  = '9.2'
+_addon.version  = '9.3'
 _addon.commands = {'pf', 'premaforge', 'prema'}
 
 -- Windower libraries: logger (chat helpers), config (XML settings files) and resources
@@ -1371,6 +1371,8 @@ local BAGS = {
 local function scan()
     local have = {}   -- id -> {inv = n, total = n, where = 'SACK'}
     local items = windower.ffxi.get_items()
+    local lids = tall.ledger_ids and tall.ledger_ids() or {}
+    if items then tall.ledger_ext = {} end
     if items then
         for _, bag in ipairs(BAGS) do
             local b = items[bag[1]]
@@ -1380,6 +1382,8 @@ local function scan()
                     if it and it.id and it.id ~= 0 then
                         local h = have[it.id] or {inv = 0, total = 0}
                         local n = it.count or 1
+                        -- (9.3) an Assault log from Paparoon: keep its data (the completions)
+                        if lids[it.id] and type(it.extdata) == 'string' then tall.ledger_ext[lids[it.id]] = it.extdata end
                         h.total = h.total + n
                         if bag[1] == 'inventory' then h.inv = h.inv + n
                         elseif not h.where then h.where = bag[2] end
@@ -2663,21 +2667,41 @@ do
         return true
     end
 end
--- {done per area (5), total done} from the last reading, or nil before the first one
+-- (9.3) Duties, Tasks, and Deeds wants every Assault done AGAIN, each one recorded by trading
+-- that area's log (from Paparoon) to the Rune of Release at the end. The log item keeps the
+-- record itself: its help text shows a row of 10 marks. So the count comes from the five log
+-- items in your bags (their item data), not from the game's list of Assaults you've ever done.
+tall.ASSAULT_LOGS = {'Leujaoam Log', 'Mamool Ja Journal', 'Lebros Chronicle', 'Periqia Diary', 'Ilrusi Ledger'}
+tall.ledger_ext = {}     -- area index -> the log's raw item data, from the last bag search
+function tall.ledger_ids()
+    if tall.ledger_id_set then return tall.ledger_id_set end
+    local set, want = {}, {}
+    for a, name in ipairs(tall.ASSAULT_LOGS) do want[name:lower()] = a end
+    for id, it in pairs(res.items) do
+        local a = want[(it.en or ''):lower()] or want[(it.enl or ''):lower()]
+        if a then set[id] = a end
+    end
+    tall.ledger_id_set = set
+    return set
+end
+-- {done per area (5), total done}, or nil when none of the five logs is in your bags.
+-- Assumed: the 10 marks are the first 10 bits of the item's data (bit 0 = the lowest-rank
+-- mission). //pf ledgers shows the raw data to check that against the help text.
 function tall.assaults()
-    local hex = char.data and char.data.assaults
-    if not hex or hex == '' then return nil end
-    local per, total = {}, 0
+    local per, total, any = {}, 0, false
     for a = 1, 5 do
-        per[a] = {n = 0, bits = {}}
+        local ext = tall.ledger_ext[a]
+        per[a] = {n = 0, bits = {}, have = ext ~= nil}
+        if ext then any = true end
+        local b1, b2 = (ext or ''):byte(1, 2)
+        local v = (b1 or 0) + (b2 or 0) * 256
         for m = 1, 10 do
-            local i = (a - 1) * 10 + (m - 1)
-            local byte = tonumber(hex:sub(math.floor(i / 8) * 2 + 1, math.floor(i / 8) * 2 + 2), 16) or 0
-            local on = math.floor(byte / 2 ^ (i % 8)) % 2 == 1
+            local on = math.floor(v / 2 ^ (m - 1)) % 2 == 1
             per[a].bits[m] = on
             if on then per[a].n = per[a].n + 1; total = total + 1 end
         end
     end
+    if not any then return nil end
     return per, total
 end
 
@@ -3086,18 +3110,18 @@ local function render_task_card(d, g, W)
             if r.assault and not r.marked then
                 local per, total = tall.assaults()
                 if not per then
-                    d:row({{at = 22, m = col(C.dim, 'zone once to read your Assault log')}})
+                    d:row({{at = 22, m = col(C.dim, 'get the five Assault logs from Paparoon (Nashmau G-7)')}})
                 else
                     -- (9.2) the squares start in one column, past the longest area name
                     local sx = 0
                     for _, name in ipairs(tall.ASSAULT_AREAS) do sx = math.max(sx, ui.width(name)) end
                     sx = 22 + sx + 10
                     for a, name in ipairs(tall.ASSAULT_AREAS) do
-                        local row = {{at = 22, m = col(per[a].n >= 10 and C.good or C.text, name)}}
+                        local row = {{at = 22, m = col(per[a].n >= 10 and C.good or (per[a].have and C.text or C.dim), name)}}
                         for m = 1, 10 do
                             row[#row + 1] = {at = sx + (m - 1) * 11, mark = per[a].bits[m] and RGB.good or RGB.off, size = 8}
                         end
-                        row[#row + 1] = {m = col(per[a].n >= 10 and C.good or C.dim, per[a].n .. '/10'), align = 'right'}
+                        row[#row + 1] = {m = col(per[a].n >= 10 and C.good or C.dim, per[a].have and (per[a].n .. '/10') or 'no log'), align = 'right'}
                         d:row(row, {plain = col(C.text, pad(name, 16)) .. ' ' .. per[a].n .. '/10'})
                     end
                     d:row({{at = 22, m = col(total >= 50 and C.good or C.dim, total .. ' of 50 done')}})
@@ -4242,7 +4266,9 @@ end
 windower.register_event('incoming chunk', function(id, data)
     if (id == 0x118 or id == 0x113) and currency.read(data) then mark() end
     -- (9.0) the Assault log: which missions you've completed (0x056, type 0x00C0)
-    if id == 0x056 and tall.assault_read and tall.assault_read(data) then mark() end
+    -- (9.3) the game's "Completed Assaults" list (0x056) is every Assault ever done, which isn't
+    -- what the Mythic quest counts, so it's still saved but not shown
+    if id == 0x056 and tall.assault_read then tall.assault_read(data) end
 end)
 -- Temprix's list arrived: count again and redraw
 geas.changed = function() before = nil; mark() end
@@ -5538,6 +5564,7 @@ help.TOPICS = {
         {'scan', 'search your bags for weapons and add them as in progress'},
         {'menu', 'the weapon-type menu, to switch weapons (or click Menu in the header)'},
         {'currency', 'Gallimaufry, Escha Beads and the rest from Currencies 2 (asks again, once per 5 min)'},
+        {'ledgers', 'the five Assault logs from Paparoon and their raw item data (to check the Mythic Assault count)'},
         {'focus <step> <n>', 'follow that requirement on the card and the bar (or click it in NEEDS)'},
         {'done <requirement> [weapon] | undone ...', 'mark a step\'s requirement done by hand, e.g. done alexandrite (handed to Paparoon)'},
         {'crate <trial> <handed in> [item] | crate clear <trial>', 'what you already handed to the Delivery Crate for a trial (crate 2900 12; help crate)'},
@@ -6157,6 +6184,15 @@ cmd_parts[3] = function(cmd, args, rest)
         render()
         return
     -- //pf mark [nm] | mark list | mark clear <nm>
+    -- (9.3) //pf ledgers: the five Assault logs' raw item data, to check against their help text
+    elseif cmd == 'ledgers' then
+        local per = tall.assaults()
+        for a, name in ipairs(tall.ASSAULT_LOGS) do
+            local ext = tall.ledger_ext[a]
+            local hex = ext and (ext:sub(1, 8):gsub('.', function(c) return ('%02X '):format(c:byte()) end)) or 'not in your bags'
+            say(('%s: %s%s'):format(name, hex, (per and ext) and ('  -> ' .. per[a].n .. '/10') or ''))
+        end
+        return
     -- (9.0) //pf focus <step key> <n>: the NEEDS row you clicked becomes the one the card follows
     elseif cmd == 'focus' then
         local key, i = args[1], tonumber(args[2])
