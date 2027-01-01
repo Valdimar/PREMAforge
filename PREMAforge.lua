@@ -30,7 +30,7 @@ and the commands are split into three parts.
 -- Addon details Windower shows in //lua list, and the chat commands it answers to
 _addon.name     = 'PREMAforge'
 _addon.author   = 'Valdimar @ Phoenix'
-_addon.version  = '9.4'
+_addon.version  = '9.5'
 _addon.commands = {'pf', 'premaforge', 'prema'}
 
 -- Windower libraries: logger (chat helpers), config (XML settings files) and resources
@@ -3077,10 +3077,21 @@ local function render_task_card(d, g, W)
                          {at = 22, m = col(ok and C.good or (on and C.pop or (have > 0 and C.warn or C.text)), r.item)},
                          {m = col(ok and C.good or (have > 0 and C.warn or C.dim), right), align = 'right'}}
             if n > 1 and not r.skipped then row[#row + 1] = {gauge = math.min(1, have / n), w = 46, c = ok and RGB.good or RGB.warn, align = 'right'} end
+            -- (9.5) an item bought with a currency: its currency line minimizes with a - / + here;
+            -- minimized, the count shows on this row instead
+            local vk = 'via:' .. nm.key .. ':' .. ri
+            local vfold = r.via and not ok and tall.is(vk)
+            if r.via and not ok then
+                if vfold then
+                    local v = currency.get(r.via)
+                    row[3] = {m = col(C.dim, (v and short(v) or '?') .. ' / ' .. short(r.via_n or 1)), align = 'right'}
+                end
+                row[#row + 1] = tall.btn(vk)
+            end
             d:row(row, {action = (not ok) and pick or nil, hover = not ok,
                         plain = (ok and col(C.good, '[x] ') or (on and col(C.pop, '>   ') or col(C.dim, '[ ] '))) .. col(ok and C.dim or C.text, pad(r.item, 22)) .. ' ' .. right})
             -- bought with a currency: how much of it you have
-            if r.via and not ok then
+            if r.via and not ok and not vfold then
                 local v = currency.get(r.via)
                 local vn = r.via_n or 1
                 d:row({{at = 22, m = col(on and C.pop or C.dim, r.via)},
@@ -3130,16 +3141,26 @@ local function render_task_card(d, g, W)
             end
         else
             local tok = tall.req_ok(r)
-            for i, l in ipairs(wrap(r.text, W - 40)) do
+            -- (9.5) the Assault log's grid minimizes with a - / + on its first line
+            local ak = 'assault:' .. nm.key
+            local afold = r.assault and tall.is(ak)
+            for i, l in ipairs(wrap(r.text, W - (r.assault and 70 or 40))) do
                 local row = {}
                 if i == 1 then row[1] = {at = 7, mark = tok and RGB.good or (on and RGB.pop or RGB.dim), size = 5} end
                 row[#row + 1] = {at = 22, m = col(tok and C.good or (on and C.pop or C.text), l)}
                 if i == 1 and tok then row[#row + 1] = {m = col(C.good, 'done'), align = 'right'} end
+                if i == 1 and r.assault and not r.marked then
+                    if afold then
+                        local _, total = tall.assaults()
+                        row[#row + 1] = {m = col(C.dim, (total or '?') .. '/50'), align = 'right'}
+                    end
+                    row[#row + 1] = tall.btn(ak)
+                end
                 d:row(row, {action = (r.assault and not tok) and pick or nil, hover = r.assault and not tok,
                             plain = (i == 1 and (tok and col(C.good, '[x] ') or col(C.dim, ' -  ')) or '    ') .. col(tok and C.good or C.text, l)})
             end
             -- (9.0) the Assault log, like the Limbus tracker: ten squares per area
-            if r.assault and not r.marked then
+            if r.assault and not r.marked and not afold then
                 local per, total = tall.assaults()
                 if not per then
                     d:row({{at = 22, m = col(C.dim, 'get the five Assault logs from Paparoon (Nashmau G-7)')}})
