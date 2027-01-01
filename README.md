@@ -21,7 +21,7 @@ own, and shows the step after it: what it needs, how many you have and where to 
 - **Step cards** for every non-Empyrean step: the big pile (Alexandrite, Beitetsu, Byne Bills,
   Pluton...) as a big count with a gauge, then a NEEDS box with each item, key item and note.
 
-**Author:** Valdimar @ Phoenix  **Version:** 9.6 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
+**Author:** Valdimar @ Phoenix  **Version:** 9.7 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
 
 ## Install
 
@@ -280,6 +280,14 @@ and the text lines too (`//pf done captain`). `//pf undone alexandrite` takes it
 `//pf done` on its own lists what's marked. Saved per character. Some requirements are done
 once per character, not per weapon: **Captain rank and An Imperial Heist** on the Mythic quests.
 `//pf done captain` marks it for every Mythic weapon at once, now and for any you start later.
+
+**In order.** The Mythic quests start with two steps that come before everything else: Captain
+rank and An Imperial Heist (once per character), then trading that weapon's Vigil weapon to
+Abquhbah in Whitegate (with the Runic key from Nyzul Isle floor 100) and seeing Naja Salaheem
+(per weapon). Until both are marked done (`//pf done captain`, `//pf done trade`), the card and
+the bar follow them (`Captain rank first`, then `trade the Vigil weapon`), and the rest of NEEDS
+(Alexandrite, Ichor, Nyzul Tokens, the Assaults, the Zeni NM items) waits under
+`then, after those`, not clickable yet.
 
 **Which requirement the card follows.** A step with several things to get (the Mythic quests:
 Alexandrite, Balrahn's Eyepatch, W. Areuhat, the Assault log, the Zeni NM items) follows one

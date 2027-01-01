@@ -30,7 +30,7 @@ and the commands are split into three parts.
 -- Addon details Windower shows in //lua list, and the chat commands it answers to
 _addon.name     = 'PREMAforge'
 _addon.author   = 'Valdimar @ Phoenix'
-_addon.version  = '9.6'
+_addon.version  = '9.7'
 _addon.commands = {'pf', 'premaforge', 'prema'}
 
 -- Windower libraries: logger (chat helpers), config (XML settings files) and resources
@@ -2772,6 +2772,11 @@ function tall.req_ok(r)
 end
 function tall.focus(nm)
     if not nm.task or not nm.reqs then return nil end
+    -- (9.7) a requirement that comes before all the rest (Captain rank and An Imperial Heist,
+    -- before the Mythic items): followed until it's marked done, whatever was clicked
+    for k, r in ipairs(nm.reqs) do
+        if r.first and not r.marked then return r, k end
+    end
     local saved = char.data and (',' .. tostring(char.data.req_focus or '')):match(',' .. nm.key:gsub('%p', '%%%0') .. '=(%d+)')
     local i = tonumber(saved)
     if i and nm.reqs[i] and not tall.req_ok(nm.reqs[i]) then return nm.reqs[i], i end
@@ -3056,9 +3061,14 @@ local function render_task_card(d, g, W)
           {plain = col(C.pop, 'NEEDS  ') .. summary .. col(C.dim, tall.is(nk) and '  [+]' or '  [-]'), action = {fold = nk}, button_only = true})
     if tall.is(nk) then d:box_end(); tall.notes(d, nm, W); return end   -- minimized: just the heading
     local focus_r = (not nm.ready) and tall.focus(nm)
+    local gate = focus_r and focus_r.first and focus_r or nil
     for ri, r in ipairs(nm.reqs) do
-        -- (9.0) click a requirement and the card (and the bar) follow it
-        local pick = {cmd = 'pf focus ' .. nm.key .. ' ' .. ri}
+        -- (9.0) click a requirement and the card (and the bar) follow it; (9.7) not while the
+        -- step's first requirement is still to do
+        local pick = (not gate) and {cmd = 'pf focus ' .. nm.key .. ' ' .. ri} or nil
+        if gate and not r.first and ri > 1 and nm.reqs[ri - 1].first then
+            d:row({{at = 22, m = col(C.dim, 'then, after those (//pf done captain, //pf done trade):')}})
+        end
         local on = r == focus_r or (r.grp and focus_r and focus_r.grp == r.grp)
         if r.grp and r.grp[1] ~= r then
             -- (9.1) shown on the group's row
@@ -3223,6 +3233,11 @@ function tall.bar_text(groups)
     if w1 and w1.waiting then
         local t = 'ready in ' .. (waiting.left(w1.waiting) or 'a moment')
         return col(C.warn, t), t
+    end
+    -- (9.7) a step whose first requirement isn't done yet says so
+    if nm.task and not nm.ready then
+        local fr = tall.focus(nm)
+        if fr and fr.first then return col(C.warn, fr.first), fr.first end
     end
     local count, goal, unknown, tdone, ttotal, tleft = tall.card_count(nm)
     local what = ''
