@@ -21,7 +21,7 @@ own, and shows the step after it: what it needs, how many you have and where to 
 - **Step cards** for every non-Empyrean step: the big pile (Alexandrite, Beitetsu, Byne Bills,
   Pluton...) as a big count with a gauge, then a NEEDS box with each item, key item and note.
 
-**Author:** Valdimar @ Phoenix  **Version:** 9.5 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
+**Author:** Valdimar @ Phoenix  **Version:** 9.6 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
 
 ## Install
 
@@ -277,7 +277,9 @@ card can't see it (30,000 Alexandrite to Paparoon, say). `//pf done alexandrite`
 requirement done on the step you're on: it shows green with `done`, and counts as there. Add the
 weapon if more than one fits (`//pf done alexandrite carnwenhan`). It works for items, key items
 and the text lines too (`//pf done captain`). `//pf undone alexandrite` takes it back, and
-`//pf done` on its own lists what's marked. Saved per character.
+`//pf done` on its own lists what's marked. Saved per character. Some requirements are done
+once per character, not per weapon: **Captain rank and An Imperial Heist** on the Mythic quests.
+`//pf done captain` marks it for every Mythic weapon at once, now and for any you start later.
 
 **Which requirement the card follows.** A step with several things to get (the Mythic quests:
 Alexandrite, Balrahn's Eyepatch, W. Areuhat, the Assault log, the Zeni NM items) follows one

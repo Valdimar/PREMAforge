@@ -30,7 +30,7 @@ and the commands are split into three parts.
 -- Addon details Windower shows in //lua list, and the chat commands it answers to
 _addon.name     = 'PREMAforge'
 _addon.author   = 'Valdimar @ Phoenix'
-_addon.version  = '9.5'
+_addon.version  = '9.6'
 _addon.commands = {'pf', 'premaforge', 'prema'}
 
 -- Windower libraries: logger (chat helpers), config (XML settings files) and resources
@@ -1453,6 +1453,9 @@ local function count_drop(nm, have, kis)
     local marks = tall.req_marks and tall.req_marks() or {}
     for _, r in ipairs(nm.reqs) do
         r.marked = marks[nm.key .. ':' .. (tall.req_label(r) or '')] or nil
+        -- (9.6) done once per character (Captain rank and An Imperial Heist): one mark covers every
+        -- weapon that lists it
+        if r.once and marks['once:' .. r.once] then r.marked = true end
         if r.item then
             r.have, r.inv, r.unknown, r.stored_n, r.skipped = 0, 0, nil, nil, nil
             if r.geas then
@@ -6307,6 +6310,16 @@ cmd_parts[3] = function(cmd, args, rest)
             if #h > 0 then hits = h break end
         end
         if not hits then say('"' .. rest .. '" is not a requirement on a step you\'re on now (Mythic, Relic, Prime... steps)') return end
+        -- (9.6) the same once-per-character requirement on several weapons is one requirement
+        if #hits > 1 and hits[1].r.once then
+            local same = true
+            for _, c in ipairs(hits) do if c.r.once ~= hits[1].r.once then same = false end end
+            if same then
+                local ws = {}
+                for _, c in ipairs(hits) do for _, w in ipairs(c.ws) do ws[#ws + 1] = w end end
+                hits = {{nm = hits[1].nm, r = hits[1].r, label = hits[1].label, ws = ws}}
+            end
+        end
         if #hits > 1 then
             local names = {}
             for _, c in ipairs(hits) do
@@ -6316,7 +6329,12 @@ cmd_parts[3] = function(cmd, args, rest)
             return
         end
         local c = hits[1]
-        tall.req_mark(c.nm.key, c.label, on)
+        if c.r.once then
+            tall.req_mark('once', c.r.once, on)
+            tall.req_mark(c.nm.key, c.label, false)
+        else
+            tall.req_mark(c.nm.key, c.label, on)
+        end
         local names = {}
         for _, w in ipairs(c.ws) do names[#names + 1] = w.name end
         say(('%s: %s %s'):format(table.concat(names, ', '), c.label:sub(1, 60),
