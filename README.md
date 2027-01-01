@@ -21,7 +21,7 @@ own, and shows the step after it: what it needs, how many you have and where to 
 - **Step cards** for every non-Empyrean step: the big pile (Alexandrite, Beitetsu, Byne Bills,
   Pluton...) as a big count with a gauge, then a NEEDS box with each item, key item and note.
 
-**Author:** Valdimar @ Phoenix  **Version:** 9.7 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
+**Author:** Valdimar @ Phoenix  **Version:** 9.8 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
 
 ## Install
 
@@ -287,7 +287,9 @@ Abquhbah in Whitegate (with the Runic key from Nyzul Isle floor 100) and seeing 
 (per weapon). Until both are marked done (`//pf done captain`, `//pf done trade`), the card and
 the bar follow them (`Captain rank first`, then `trade the Vigil weapon`), and the rest of NEEDS
 (Alexandrite, Ichor, Nyzul Tokens, the Assaults, the Zeni NM items) waits under
-`then, after those`, not clickable yet.
+`after that`, not clickable yet. They work like steps of their own: the card's step reads
+`Imperial Heist`, then `Vigil trade`, then `Incomplete`; only the one you're on is listed, and once
+it's marked done it's gone from NEEDS.
 
 **Which requirement the card follows.** A step with several things to get (the Mythic quests:
 Alexandrite, Balrahn's Eyepatch, W. Areuhat, the Assault log, the Zeni NM items) follows one

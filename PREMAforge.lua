@@ -30,7 +30,7 @@ and the commands are split into three parts.
 -- Addon details Windower shows in //lua list, and the chat commands it answers to
 _addon.name     = 'PREMAforge'
 _addon.author   = 'Valdimar @ Phoenix'
-_addon.version  = '9.7'
+_addon.version  = '9.8'
 _addon.commands = {'pf', 'premaforge', 'prema'}
 
 -- Windower libraries: logger (chat helpers), config (XML settings files) and resources
@@ -2957,6 +2957,13 @@ local function card_head(d, g, W)
     local names = {}
     for i, w in ipairs(ws) do names[i] = w.name end
     local label = ws[1] and stage_label(ws[1], stage_of(ws[1])) or (nm.stage or '')
+    -- (9.8) a step that starts with its own steps (Imperial Heist, then the Vigil trade, before
+    -- the Mythic items) shows the one you're on, like any other step
+    if nm.task and nm.reqs then
+        for _, r in ipairs(nm.reqs) do
+            if r.first and r.step and not r.marked then label = r.step break end
+        end
+    end
     -- progress: the main pile, or how many requirements are met
     local count, goal, unknown, tdone, ttotal, tleft = tall.card_count(nm)
     -- colour says status only: green ready, amber under way, grey not started / can't count
@@ -3067,10 +3074,14 @@ local function render_task_card(d, g, W)
         -- step's first requirement is still to do
         local pick = (not gate) and {cmd = 'pf focus ' .. nm.key .. ' ' .. ri} or nil
         if gate and not r.first and ri > 1 and nm.reqs[ri - 1].first then
-            d:row({{at = 22, m = col(C.dim, 'then, after those (//pf done captain, //pf done trade):')}})
+            d:row({{at = 22, m = col(C.dim, 'after that (' .. (gate.once and '//pf done captain' or '//pf done trade') .. '), the rest:')}})
         end
         local on = r == focus_r or (r.grp and focus_r and focus_r.grp == r.grp)
-        if r.grp and r.grp[1] ~= r then
+        if r.first and r.marked then
+            -- (9.8) a first step that's done: gone from the list, like a finished step
+        elseif gate and r.first and r ~= gate then
+            -- (9.8) only the first step you're on shows, not the ones after it
+        elseif r.grp and r.grp[1] ~= r then
             -- (9.1) shown on the group's row
         elseif r.grp then
             -- (9.1) one row for the group (the three Zeni NM items), counted from your bags
