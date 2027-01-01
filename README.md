@@ -21,7 +21,7 @@ own, and shows the step after it: what it needs, how many you have and where to 
 - **Step cards** for every non-Empyrean step: the big pile (Alexandrite, Beitetsu, Byne Bills,
   Pluton...) as a big count with a gauge, then a NEEDS box with each item, key item and note.
 
-**Author:** Valdimar @ Phoenix  **Version:** 9.9 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
+**Author:** Valdimar @ Phoenix  **Version:** 10.0 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
 
 ## Install
 
@@ -273,18 +273,22 @@ elsewhere). Key items are checked too. Currencies come from the game's **Currenc
 already made, job points, Magian trial progress (kills or weapon skills), and Geas Fete fights.
 
 **Done by hand.** Something you've already handed in to an NPC isn't in your bags any more, so the
-card can't see it (30,000 Alexandrite to Paparoon, say). `//pf done alexandrite` marks that
-requirement done on the step you're on: it shows green with `done`, and counts as there. Add the
-weapon if more than one fits (`//pf done alexandrite carnwenhan`). It works for items, key items
-and the text lines too (`//pf done captain`). `//pf undone alexandrite` takes it back, and
-`//pf done` on its own lists what's marked. Saved per character. Some requirements are done
-once per character, not per weapon: **Captain rank and An Imperial Heist** on the Mythic quests.
-`//pf done captain` marks it for every Mythic weapon at once, now and for any you start later.
+card can't see it (30,000 Alexandrite to Paparoon, say). Mark it done by hand with the weapon type
+first: `//pf mythic done alexandrite`. It shows green with `done`, and counts as there. Every type
+has it: `//pf prime done ...`, `//pf relic done ...`, `//pf empyrean done ...` (or `empy`),
+`//pf mythic done ...`, `//pf ergon done ...`, `//pf aeonic done ...`; only that type's steps you're
+on now are looked at. Add the weapon if more than one fits (`//pf mythic done alexandrite
+carnwenhan`). It works for items, key items and the text lines too (`//pf mythic done captain`).
+`//pf mythic undone alexandrite` takes it back, and `//pf mythic done` on its own lists what's marked
+on Mythic steps. (`//pf done ...` without a type still works, across every type.) Saved per
+character. Some requirements are done once per character, not per weapon: **Captain rank and An
+Imperial Heist** on the Mythic quests. `//pf mythic done captain` marks it for every Mythic weapon at
+once, now and for any you start later.
 
 **In order.** The Mythic quests start with two steps that come before everything else: Captain
 rank and An Imperial Heist (once per character), then trading that weapon's Vigil weapon to
 Abquhbah in Whitegate (with the Runic key from Nyzul Isle floor 100) and seeing Naja Salaheem
-(per weapon). Until both are marked done (`//pf done captain`, `//pf done trade`), the card and
+(per weapon). Until both are marked done (`//pf mythic done captain`, `//pf mythic done trade`), the card and
 the bar follow them (`Captain rank first`, then `trade the Vigil weapon`), and the rest of NEEDS
 (Alexandrite, Ichor, Nyzul Tokens, the Assaults, the Zeni NM items) waits under
 `after that`, not clickable yet. They work like steps of their own: the card's step reads
@@ -311,7 +315,7 @@ themselves when it's done. The one being followed is shown in orange with `>`. S
   mission, from Private Second Class to First Lieutenant (BG Wiki's Assault Missions Chart), and
   under each unfinished area is the next one to record (`next: Orichalcum Survey (PFC)`). Assaults you did before getting the logs don't count,
   and aren't shown. `//pf ledgers` lists the five logs with their raw item data, to check the
-  count against the help text. `//pf done assault` marks it done by hand. The **-** on the
+  count against the help text. `//pf mythic done assault` marks it done by hand. The **-** on the
   requirement's first line minimizes the whole grid to `N/50` on that line.
 - **Zeni NM items:** Tinnin's Fang, Sarameya's Hide and Tyger's Tail are one row, `Zeni NM items
   1 / 3`, counted from your bags (each one still counts on its own toward the step). Following it,
@@ -917,7 +921,7 @@ mistyped command suggests the ones it might be (`//pf tim` → `timer, time`).
 | `empy [on\|off]` | Show the Atma, Procs and Lights buttons and RED PROC outside Abyssea too (off: only in Abyssea zones) |
 | `ledgers` | The five Assault logs from Paparoon and their raw item data (to check the Mythic Assault count) |
 | `focus <step> <n>` | Follow requirement n of a step on its card and the bar (clicking a NEEDS row does this) |
-| `done <requirement> [weapon]` / `undone ...` | Mark a step's requirement done by hand, e.g. `done alexandrite` after handing it to Paparoon; `done` alone lists them |
+| `<type> done <requirement> [weapon]` / `<type> undone ...` | Mark a requirement done by hand on that weapon type's steps (`prime`, `relic`, `empyrean`, `mythic`, `ergon`, `aeonic`), e.g. `mythic done alexandrite` after handing it to Paparoon; `mythic done` alone lists them. `done ...` without a type looks at every type |
 | `crate <trial> <n> [item]` / `crate clear <trial>` | How many you already handed to the Delivery Crate for a trial (`crate 2900 12`), or forget it; `help crate` explains it |
 | `currency` | The last Currencies 2 reading (Gallimaufry, Escha Beads...), and ask the game again (once per 5 minutes, same as the button) |
 | `add <name\|type>` | Add a weapon: `add Rhongomiant`, `add polearm`, or just `//pf polearm` |

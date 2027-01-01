@@ -30,7 +30,7 @@ and the commands are split into three parts.
 -- Addon details Windower shows in //lua list, and the chat commands it answers to
 _addon.name     = 'PREMAforge'
 _addon.author   = 'Valdimar @ Phoenix'
-_addon.version  = '9.9'
+_addon.version  = '10.0'
 _addon.commands = {'pf', 'premaforge', 'prema'}
 
 -- Windower libraries: logger (chat helpers), config (XML settings files) and resources
@@ -3074,7 +3074,7 @@ local function render_task_card(d, g, W)
         -- step's first requirement is still to do
         local pick = (not gate) and {cmd = 'pf focus ' .. nm.key .. ' ' .. ri} or nil
         if gate and not r.first and ri > 1 and nm.reqs[ri - 1].first then
-            d:row({{at = 22, m = col(C.dim, 'after that (' .. (gate.once and '//pf done captain' or '//pf done trade') .. '), the rest:')}})
+            d:row({{at = 22, m = col(C.dim, 'after that (' .. (gate.once and '//pf mythic done captain' or '//pf mythic done trade') .. '), the rest:')}})
         end
         local on = r == focus_r or (r.grp and focus_r and focus_r.grp == r.grp)
         if r.first and r.marked then
@@ -5653,6 +5653,7 @@ help.TOPICS = {
         {'currency', 'Gallimaufry, Escha Beads and the rest from Currencies 2 (asks again, once per 5 min)'},
         {'ledgers', 'the five Assault logs from Paparoon and their raw item data (to check the Mythic Assault count)'},
         {'focus <step> <n>', 'follow that requirement on the card and the bar (or click it in NEEDS)'},
+        {'<type> done <requirement> [weapon] | <type> undone ...', 'mark one weapon type\'s requirement done by hand: mythic done captain, relic done ..., prime/empyrean/ergon/aeonic too; <type> done alone lists them'},
         {'done <requirement> [weapon] | undone ...', 'mark a step\'s requirement done by hand, e.g. done alexandrite (handed to Paparoon)'},
         {'crate <trial> <handed in> [item] | crate clear <trial>', 'what you already handed to the Delivery Crate for a trial (crate 2900 12; help crate)'},
         {'add <name|[family] type>', 'add a weapon: add Apocalypse, add relic scythe (or just //pf apocalypse)'},
@@ -6298,11 +6299,16 @@ cmd_parts[3] = function(cmd, args, rest)
         local on = cmd == 'done'
         -- every requirement on the steps you're on now
         local cands = {}
+        local fam = tall.done_family
+        local pre = fam and ('//pf ' .. lc(fam) .. ' ') or '//pf '
         for _, g in ipairs(active_nms()) do
-            if g.nm.task and not g.later then
+            -- (10.0) only that weapon type's steps, when one was named
+            local ws = {}
+            for _, w in ipairs(g.ws or {}) do if not fam or w.family == fam then ws[#ws + 1] = w end end
+            if g.nm.task and not g.later and #ws > 0 then
                 for _, r in ipairs(g.nm.reqs) do
                     local label = tall.req_label(r)
-                    if label then cands[#cands + 1] = {nm = g.nm, r = r, label = label, ws = g.ws or {}} end
+                    if label then cands[#cands + 1] = {nm = g.nm, r = r, label = label, ws = ws} end
                 end
             end
         end
@@ -6316,7 +6322,7 @@ cmd_parts[3] = function(cmd, args, rest)
                     say(('done by hand: %s  (%s, %s)'):format(c.label, table.concat(names, ', '), c.nm.stage or ''))
                 end
             end
-            if not any then say('nothing marked done by hand.  //pf done <requirement> [weapon], e.g. //pf done alexandrite') end
+            if not any then say('nothing marked done by hand' .. (fam and (' on ' .. fam .. ' steps') or '') .. '.  //pf <type> done <requirement> [weapon], e.g. //pf mythic done alexandrite') end
             return
         end
         -- the requirement's start, then (optionally) the weapon's start: try the longest
@@ -6335,7 +6341,7 @@ cmd_parts[3] = function(cmd, args, rest)
             end
             if #h > 0 then hits = h break end
         end
-        if not hits then say('"' .. rest .. '" is not a requirement on a step you\'re on now (Mythic, Relic, Prime... steps)') return end
+        if not hits then say('"' .. rest .. '" is not a requirement on ' .. (fam and (fam .. ' steps') or 'a step') .. ' you\'re on now') return end
         -- (9.6) the same once-per-character requirement on several weapons is one requirement
         if #hits > 1 and hits[1].r.once then
             local same = true
@@ -6351,7 +6357,7 @@ cmd_parts[3] = function(cmd, args, rest)
             for _, c in ipairs(hits) do
                 for _, w in ipairs(c.ws) do names[#names + 1] = c.label:sub(1, 30) .. ' (' .. w.name .. ')' end
             end
-            say('which one? ' .. table.concat(names, ' / ') .. '  (add the weapon: //pf ' .. cmd .. ' <requirement> <weapon>)')
+            say('which one? ' .. table.concat(names, ' / ') .. '  (add the weapon: ' .. pre .. cmd .. ' <requirement> <weapon>)')
             return
         end
         local c = hits[1]
@@ -6364,7 +6370,7 @@ cmd_parts[3] = function(cmd, args, rest)
         local names = {}
         for _, w in ipairs(c.ws) do names[#names + 1] = w.name end
         say(('%s: %s %s'):format(table.concat(names, ', '), c.label:sub(1, 60),
-            on and 'marked done (//pf undone to take it back)' or 'no longer marked done'))
+            on and ('marked done (' .. pre .. 'undone to take it back)') or 'no longer marked done'))
         refresh(); return
     -- (8.8) //pf keepnpc | keepnpc add <name> | keepnpc remove <name> | keepnpc reset
     elseif cmd == 'keepnpc' or cmd == 'keepnpcs' then
@@ -6610,6 +6616,23 @@ windower.register_event('addon command', function(cmd, ...)
         if r == 'all' or r == 'empy' then list = true end
         for _, f in ipairs(FAMILIES) do if lc(f) == r then list = true end end
         if not list then cmd = 'add' end
+    end
+    -- (10.0) //pf <family> done|undone <requirement> [weapon]: marking by hand, one weapon type
+    -- at a time (//pf mythic done captain, //pf relic done ...)
+    tall.done_family = nil
+    do
+        local sub = lc(args[1] or '')
+        if sub == 'done' or sub == 'undone' then
+            for _, f in ipairs(FAMILIES) do
+                if lc(f) == cmd or (cmd == 'empy' and f == 'Empyrean') then
+                    tall.done_family = f
+                    cmd = sub
+                    table.remove(args, 1)
+                    rest = table.concat(args, ' ')
+                    break
+                end
+            end
+        end
     end
     -- //pf clear (old) = remove all
     if cmd == 'clear' then rest = 'all' end
