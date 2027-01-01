@@ -30,7 +30,7 @@ and the commands are split into three parts.
 -- Addon details Windower shows in //lua list, and the chat commands it answers to
 _addon.name     = 'PREMAforge'
 _addon.author   = 'Valdimar @ Phoenix'
-_addon.version  = '10.0'
+_addon.version  = '10.1'
 _addon.commands = {'pf', 'premaforge', 'prema'}
 
 -- Windower libraries: logger (chat helpers), config (XML settings files) and resources
@@ -2934,7 +2934,7 @@ function tall.card_count(nm)
     local count, goal, unknown
     local tdone, ttotal, tleft = waiting.trial_progress(nm)
     local fr = nm.task and not nm.ready and tall.focus(nm)
-    if fr and (fr.via or (fr.n or 1) > 1 or fr.assault) then
+    if fr and (fr.via or (fr.n or 1) > 1 or fr.assault or fr.grp) then
         -- (9.0) the requirement the card follows
         local c, g, _, u = tall.req_count(fr)
         count, goal, unknown = c, g, u
