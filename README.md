@@ -21,7 +21,7 @@ own, and shows the step after it: what it needs, how many you have and where to 
 - **Step cards** for every non-Empyrean step: the big pile (Alexandrite, Beitetsu, Byne Bills,
   Pluton...) as a big count with a gauge, then a NEEDS box with each item, key item and note.
 
-**Author:** Valdimar @ Phoenix  **Version:** 10.1 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
+**Author:** Valdimar @ Phoenix  **Version:** 10.2 (test version)  **Commands:** `//pf`, `//premaforge`, `//prema`
 
 ## Install
 
@@ -318,8 +318,9 @@ themselves when it's done. The one being followed is shown in orange with `>`. S
   count against the help text. `//pf mythic done assault` marks it done by hand. The **-** on the
   requirement's first line minimizes the whole grid to `N/50` on that line.
 - **Zeni NM items:** Tinnin's Fang, Sarameya's Hide and Tyger's Tail are one row, `Zeni NM items
-  1 / 3`, counted from your bags (each one still counts on its own toward the step). Following it,
-  the bar shows how many are left.
+  1 / 3 items`, counted from your bags (each one still counts on its own toward the step). It's
+  closed at first; its **+** opens it to a row per item (`have` / `need`), and **-** closes it again.
+  Following it, the bar shows how many are left.
 
 ### Currencies 2
 

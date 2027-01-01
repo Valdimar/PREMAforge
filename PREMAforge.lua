@@ -30,7 +30,7 @@ and the commands are split into three parts.
 -- Addon details Windower shows in //lua list, and the chat commands it answers to
 _addon.name     = 'PREMAforge'
 _addon.author   = 'Valdimar @ Phoenix'
-_addon.version  = '10.1'
+_addon.version  = '10.2'
 _addon.commands = {'pf', 'premaforge', 'prema'}
 
 -- Windower libraries: logger (chat helpers), config (XML settings files) and resources
@@ -3087,13 +3087,27 @@ local function render_task_card(d, g, W)
             -- (9.1) one row for the group (the three Zeni NM items), counted from your bags
             local c, g, label = tall.req_count(r)
             local ok = c >= g
-            local gpick = {cmd = 'pf focus ' .. nm.key .. ' ' .. ri}
+            local gpick = (not gate) and {cmd = 'pf focus ' .. nm.key .. ' ' .. ri} or nil
+            -- (10.2) the group opens with its + to show each item; closed (the default) it's
+            -- just the count
+            local gk = 'grpopen:' .. nm.key .. ':' .. r.group
+            local gopen = tall.is(gk)
             d:row({{icon = first_id(r.node.ids), size = 16, grey = ok},
                    {at = 22, m = col(ok and C.good or (on and C.pop or (c > 0 and C.warn or C.text)), label)},
-                   {m = col(ok and C.good or (c > 0 and C.warn or C.dim), c .. ' / ' .. g), align = 'right'},
-                   {gauge = c / g, w = 46, c = ok and RGB.good or RGB.warn, align = 'right'}},
+                   {m = col(ok and C.good or (c > 0 and C.warn or C.dim), c .. ' / ' .. g .. ' items'), align = 'right'},
+                   {gauge = c / g, w = 46, c = ok and RGB.good or RGB.warn, align = 'right'},
+                   tall.btn(gk, gopen)},
                   {action = (not ok) and gpick or nil, hover = not ok,
-                   plain = (ok and col(C.good, '[x] ') or (on and col(C.pop, '>   ') or col(C.dim, '[ ] '))) .. col(ok and C.dim or C.text, pad(label, 22)) .. ' ' .. c .. ' / ' .. g})
+                   plain = (ok and col(C.good, '[x] ') or (on and col(C.pop, '>   ') or col(C.dim, '[ ] '))) .. col(ok and C.dim or C.text, pad(label, 22)) .. ' ' .. c .. ' / ' .. g .. ' items'})
+            if gopen then
+                for _, m in ipairs(r.grp) do
+                    local mok, mright = req_state(m)
+                    d:row({{at = 22, icon = first_id(m.node.ids), size = 16, grey = mok},
+                           {at = 42, m = col(mok and C.good or C.text, m.item)},
+                           {m = col(mok and C.good or C.dim, mright), align = 'right'}},
+                          {plain = '    ' .. (mok and col(C.good, '[x] ') or col(C.dim, '[ ] ')) .. col(mok and C.dim or C.text, m.item) .. ' ' .. mright})
+                end
+            end
         elseif r.item then
             local n, have = r.n or 1, r.have or 0
             local ok, right = req_state(r)
